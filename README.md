@@ -6,49 +6,52 @@
 ## O projeto funcionando
 <img src="docs/demo.svg" alt="Demonstração do Painel Alto Fluxo" width="600">
 
-Operação de validação de alto fluxo perde prazo e qualidade quando ninguém
-enxerga, ao mesmo tempo, risco, prazo e carga da equipe. O Painel Alto Fluxo
-recebe o caso, confere a empresa em API pública, calcula o prazo em dias
-úteis com feriados, ordena a fila por um score de risco explicável e deixa a
-decisão com a pessoa — com auditoria de cada passo.
+Distribuidora que concentra pedido e expedição em cima do prazo acaba
+pagando equipe em feriado e fim de semana. O Painel Alto Fluxo consulta os
+feriados nacionais numa API pública, cadastra o feriado local que a API não
+conhece e dilui as demandas nos dias úteis respeitando capacidade,
+prioridade e prazo — para economizar a hora de feriado sem estourar a
+entrega do cliente.
 
-Nasceu de experiência real em operação de validação e automação de filas:
-contar o que entra, medir tempo de atendimento e atacar primeiro o caso que
-ameaça prazo e cliente.
+Nasceu da experiência em estoque, expedição e planejamento: mapa do dia,
+capacidade real da semana e o custo de deixar tudo para a véspera.
 
 ## Como funciona
-- **Fila de validação:** caso entra com CNPJ e descrição; a empresa é
-  conferida na BrasilAPI (empresa baixada não entra na fila), feriados
-  nacionais entram no cálculo do prazo e a classificação automática sugere
-  categoria, urgência e próxima ação em JSON validado — sem chave de IA ou
-  fora do contrato, regras assumem e a origem fica registrada.
-- **Score explicável:** urgência, situação da empresa, documento divergente,
-  tentativas, duplicidade, prazo e carga somam pontos sempre com motivo em
-  texto. A fila "atacar primeiro" é ordenada por ele.
-- **Decisão humana com feedback:** aprovar, rejeitar ou pedir correção
-  (retrabalho contado) fecha o tempo de atendimento e alimenta o indicador
-  de concordância com a sugestão.
-- **Quadro de trabalho:** história, tarefa, incidente e melhoria, com prazo,
-  dependências que sinalizam bloqueio, riscos com mitigação e distribuição
-  por habilidade e carga respeitando limite de WIP.
-- **Sprints e cerimônias registradas:** planejamento, refinamento, diária,
-  revisão e retrospectiva com decisão e impedimento ligados à sprint.
-- **Requisitos com rastreabilidade:** requisito → demanda → teste → entrega,
-  com versão e motivo de cada mudança.
-- **Relatórios em SQL:** TMO por analista, gargalo por etapa, SLA
-  estourando, erro de integração, carga acima do WIP e reincidência.
-- **Mapa de arquitetura clicável:** estratégia → processo → dados →
-  aplicação → tecnologia, cada camada apontando onde aparece no sistema.
+- **Feriados reais, ao vivo:** chamada à BrasilAPI
+  (`/api/feriados/v1/{ano}`) na página pública e no backend, mostrando
+  fonte, ano consultado e última sincronização. Cache local só se a API
+  cair, com aviso na tela. Feriado estadual/local entra manual, porque a
+  API é nacional.
+- **Motor de distribuição:** dilui o esforço de cada demanda pelos dias
+  úteis até o prazo, pela capacidade diária de cada equipe e pela ordem de
+  prioridade. Feriado e fim de semana não recebem alocação por padrão.
+- **Estouro visível:** se não couber, aparece em horas após o prazo, com
+  sugestão de antecipar, reforçar a equipe ou renegociar o prazo.
+- **Exceção com custo:** alocar em feriado só com aprovação humana
+  registrada, mostrando o custo estimado pelo parâmetro configurável da
+  operação. A economia estimada compara com executar concentrado nos
+  últimos dias antes do prazo, com a conta aberta na tela.
+- **Classificação automática:** urgência e tipo da demanda (pedido, coleta,
+  separação, expedição, entrega) em JSON estruturado validado — IA externa
+  opcional, fallback por regras com origem registrada — e score de
+  prioridade explicável, com motivos.
+- **Quadro de trabalho:** história, tarefa, incidente e melhoria, com
+  esforço em horas, prazo, dependências e riscos com mitigação.
+- **Sprints em dias úteis:** capacidade real descontando feriado, e
+  cerimônias registradas com decisão e impedimento.
+- **Requisitos com rastreabilidade:** requisito → demanda → teste →
+  entrega, com versão e motivo de cada mudança.
+- **Relatórios em SQL e mapa de arquitetura clicável:** carga por dia,
+  capacidade x demanda, custo de exceção, risco de prazo e erro de
+  integração; estratégia → processo → dados → aplicação → tecnologia.
 
 ## Decisões de projeto
-- **API externa pode cair:** timeout, log mascarado de cada chamada e
-  fallback (revalidação ou regras) mantêm o sistema de pé.
-- **IA com contrato, não texto solto:** resposta fora do JSON validado é
-  descartada; a automação sugere, a pessoa decide.
-- **Número vem do banco:** indicadores e relatórios são consultas SQL
-  (junção, agregação, HAVING, subconsulta, janela) sobre o modelo
-  relacional — nunca digitados na tela.
-- **Envio repetido não duplica:** chave de idempotência na abertura do caso.
+- **API real, cache honesto:** nada de lista fixa disfarçada de integração;
+  a chamada é ao vivo e o log guarda status HTTP e duração de cada uma.
+- **Diluir, não concentrar:** espalhar pelos dias úteis evita o pico da
+  véspera e a hora de feriado. Economia é estimativa com cenário declarado.
+- **Número vem do banco e do motor:** indicadores calculados em SQL e pela
+  distribuição, nunca digitados na tela.
 - **Problema antes do código:** requisitos, regras, critérios de aceite e
   arquitetura documentados em `docs/`.
 
@@ -58,30 +61,29 @@ python3 app.py
 # abrir http://localhost:8000
 ```
 Só Python 3, sem instalar nada. O banco SQLite é criado e populado com dados
-fictícios na primeira execução. Testes: `python3 -m unittest discover tests`.
+fictícios na primeira execução, e os feriados são sincronizados da BrasilAPI.
+Testes: `python3 -m unittest discover tests`.
 IA externa é opcional: `GEMINI_API_KEY=... python3 app.py`.
 
-O `index.html` da raiz é a demonstração pública: mesma fila, quadro, mapa e
-consulta ao vivo à BrasilAPI, com dados fictícios no navegador.
+O `index.html` da raiz é a demonstração pública: mesmo calendário, motor de
+distribuição no navegador e feriados ao vivo da BrasilAPI, com dados fictícios.
 
 ## Estrutura
 ```text
-app.py                  backend + API REST + integração + classificação
+app.py                  backend + API REST + motor de distribuição
 static/                 tela do sistema (HTML, CSS tema escuro, JavaScript)
 index.html              demonstração pública (GitHub Pages)
 database/schema.sql     modelo relacional (FK, CHECK, índices)
 database/queries.sql    consultas SQL dos relatórios
 docs/                   problema, requisitos, regras e arquitetura
-tests/test_app.py       testes automatizados
-motor-regras/           motor de validação que deu origem à fila atual
-deliveryops-ai/         evolução em Java/Spring, PostgreSQL e React/TypeScript
+tests/test_app.py       testes do motor, da classificação e do sistema
 ```
 
 ## Evolução
-A mesma arquitetura em Java/Spring Boot, PostgreSQL e React/TypeScript está
-em `deliveryops-ai/`; autenticação com papéis e deploy em nuvem são o passo
-seguinte, sem mudar o fluxo da operação.
+Autenticação com papéis, a mesma arquitetura em Java/Spring Boot,
+PostgreSQL e React/TypeScript, e deploy em nuvem — sem mudar o fluxo da
+operação. Detalhe em `ROADMAP.md`.
 
 ## Tecnologias
 Python 3 (biblioteca padrão), SQLite/SQL, HTML, CSS, JavaScript, HTTP/JSON,
-BrasilAPI pública e Gemini opcional com contrato JSON.
+BrasilAPI pública de feriados e Gemini opcional com contrato JSON.

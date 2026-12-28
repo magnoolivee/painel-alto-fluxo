@@ -4,52 +4,55 @@ Regra: só afirmar o que você consegue explicar. O que ainda não domina,
 diga "estou estudando e já apliquei neste projeto".
 
 ## Aprender primeiro, nesta ordem
-1. **O fluxo inteiro em 1 minuto:** caso entra → empresa conferida na
-   BrasilAPI → classificação sugere categoria, urgência e próxima ação →
-   prazo em dias úteis com feriado → score com motivos ordena a fila →
-   distribuição por carga/habilidade → pessoa decide → auditoria e TMO.
-2. **SQL:** SELECT, WHERE, JOIN, GROUP BY, HAVING, COUNT/SUM/AVG,
-   subconsulta e janela. Treine nas consultas de `database/queries.sql`
-   até explicar cada uma, principalmente TMO e gargalo.
-3. **Modelagem relacional:** tabela, chave primária/estrangeira, CHECK,
-   UNIQUE e índice. Por que auditoria, log e rastreabilidade são tabelas
-   separadas, e não colunas soltas.
-4. **API REST e integração:** endpoint, GET/POST/PATCH, JSON, timeout,
-   log mascarado, fallback e idempotência. O que acontece quando a
-   BrasilAPI cai ou a IA responde fora do contrato.
-5. **Requisitos:** funcional x não funcional, regra de negócio, critério
-   de aceite, versão de requisito e rastreabilidade até o teste.
-6. **Scrum e gestão:** história, tarefa, incidente, sprint, cerimônias
-   registradas, prioridade, risco, dependência, WIP e prazo por demanda.
+1. **O problema em 1 minuto:** distribuidora concentra expedição na
+   véspera, paga equipe em feriado e estoura prazo. O sistema consulta os
+   feriados numa API pública e dilui a demanda nos dias úteis pela
+   capacidade das equipes.
+2. **O motor de distribuição:** janela de dias úteis até o prazo, meta de
+   horas por dia, capacidade por equipe, prioridade alocando primeiro,
+   estouro em horas e exceção de feriado só aprovada com custo.
+3. **API pública de verdade:** chamada ao vivo à BrasilAPI de feriados,
+   fonte/ano/última sincronização na tela, cache só se a API cair, log com
+   status HTTP, e feriado local manual porque a API é nacional.
+4. **SQL:** JOIN, GROUP BY, HAVING, subconsulta, CASE WHEN e janela nas
+   consultas de `database/queries.sql`, principalmente carga por dia.
+5. **Modelagem relacional:** PK, FK, CHECK, UNIQUE e índice; por que
+   alocação, feriado, auditoria e log são tabelas separadas.
+6. **Requisitos e Scrum:** funcional x não funcional, regra de negócio,
+   critério de aceite, rastreabilidade, sprint em dias úteis e cerimônias
+   registradas com decisão e impedimento.
 7. **Arquitetura e IA responsável:** estratégia → processo → dados →
-   aplicação → tecnologia; score explicável e sugestão com revisão humana.
+   aplicação → tecnologia; classificação em JSON validado com fallback e
+   score com motivos, pessoa aprovando exceção.
 
 ## Como explicar em 1 minuto
-"Trabalhei em operação de validação de cadastro e criei automação para
-medir fila e tempo de atendimento. Transformei esse problema num sistema:
-o caso entra, a empresa é conferida em API pública, o prazo é calculado em
-dias úteis com feriados, um score com motivos ordena a fila, a classificação
-automática sugere a próxima ação em JSON validado e a pessoa decide, com
-auditoria e relatórios em SQL de TMO, gargalo e retrabalho."
+"Trabalho com estoque e expedição e sei o custo de concentrar demanda na
+véspera do feriado. Montei um sistema que consulta os feriados nacionais
+numa API pública, cadastra o feriado local manual e dilui pedidos e
+expedição nos dias úteis pela capacidade das equipes. Se não couber, ele
+mostra o estouro em horas; trabalhar em feriado só como exceção aprovada,
+com o custo estimado na tela. A economia compara com executar concentrado
+nos últimos dias, com a conta aberta."
 
 ## Perguntas prováveis, resposta curta e verdadeira
-- **Já usou ferramenta de quadro tipo Jira?** "Não profissionalmente.
-  Estudei o conceito e reproduzi história, tarefa, incidente, sprint,
-  cerimônias e quadro neste projeto."
-- **Como o prazo é calculado?** "Dias úteis por urgência, pulando fim de
-  semana e feriado nacional consultado na BrasilAPI. Tem teste disso."
-- **E se a API externa cair?** "Timeout e log da chamada; o caso entra
-  pendente de revalidação e a classificação cai para regras. Nada quebra."
-- **A IA decide?** "Não. Ela sugere em JSON validado, com motivos. A pessoa
-  aprova, rejeita ou pede correção, e a concordância vira indicador."
-- **Como sabe onde a fila trava?** "Auditoria de cada mudança de etapa;
-  o relatório de gargalo calcula o tempo médio parado em cada uma."
-- **Sua experiência real?** "Dois anos de backoffice antifraude/KYC na AeC
-  para o Nubank, com aplicação web de contagem de jobs e TMO reconhecida;
-  ADS, pós-graduando Full Stack, JavaScript, Node, MySQL e GitHub."
+- **A API é real mesmo?** "É. A página e o backend chamam a BrasilAPI de
+  feriados ao vivo, mostram fonte, ano e última sincronização, e o log
+  guarda o status HTTP de cada chamada. Cache só se a API cair, avisado."
+- **E feriado da cidade/estado?** "A API é nacional, então feriado local
+  entra manual, com a fonte registrada. Deixo isso honesto na tela."
+- **Como a economia é calculada?** "Comparo com executar concentrado nos
+  últimos dias antes do prazo: as horas que cairiam em feriado ou fim de
+  semana, vezes o custo da hora configurável. É estimativa, conta aberta."
+- **E se não couber?** "Aparece o estouro em horas após o prazo, com
+  sugestão de antecipar, reforçar ou renegociar. Não escondo em feriado."
+- **A IA decide?** "Não. Ela classifica urgência e tipo em JSON validado,
+  com fallback por regras. Exceção em feriado só pessoa aprova."
+- **Sua experiência real?** "Analista de estoque com WMS, expedição,
+  planejamento e estratégia de entrega; antes, backoffice antifraude/KYC
+  com automação de fila e TMO reconhecida. ADS e pós-graduando Full Stack."
 
 ## Checkpoint antes de avançar
-- Rodar o projeto, abrir um caso e decidir falando o que acontece em cada passo.
+- Rodar o projeto, criar uma demanda e explicar onde as horas caíram.
+- Explicar o motor: janela, meta por dia, capacidade e estouro.
 - Explicar JOIN, GROUP BY, HAVING e subconsulta com uma consulta do arquivo.
-- Explicar o score ponto a ponto, sem olhar a tela.
-- Ler `docs/requisitos.md` e `docs/arquitetura.md` em voz alta uma vez.
+- Mostrar a chamada real de feriados e o que acontece se a API cair.

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel Alto Fluxo — Validação e Operação Inteligente</title>
-<meta name="description" content="Fila de validação com empresa conferida em API pública, prazo em dias úteis com feriados, score de risco explicável, decisão humana e auditoria.">
+<title>Painel Alto Fluxo — Expedição em Dias Úteis</title>
+<meta name="description" content="Distribuidora dilui pedidos e expedição nos dias úteis usando feriados reais da BrasilAPI, para não pagar equipe em feriado nem estourar prazo.">
 <style>
 :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#9da7b3;--acc:#2f81f7;--ok:#3fb950;--warn:#d29922;--bad:#f85149}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
@@ -14,22 +14,24 @@ h1{margin:.2em 0;font-size:clamp(1.6rem,4vw,2.4rem)}h2{margin-top:1.6em}.mut{col
 .card,.col,.box,.caso{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .card b{font-size:1.9rem;display:block}.card span{color:var(--mut)}
 .quadro{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.calendario{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .col h3{margin:.1em 0 .7em;font-size:.95rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 .dem{background:#0d1117;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px;margin:8px 0}
 .dem.critica{border-left-color:var(--bad)}.dem.alta{border-left-color:var(--warn)}
 .tag{font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut);margin-right:4px}
 button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;margin:8px 6px 0 0;font:inherit}
-button.sec{background:#22345c}button.perigo{background:#5c2222}
+button.sec{background:#22345c}
 form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
 input,select{background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
-input[name=descricao]{flex:1;min-width:240px}
+input[name=titulo]{flex:1;min-width:240px}
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
 .caso{margin-bottom:12px;border-left:5px solid var(--acc)}
-.caso.urgente{border-left-color:var(--bad)}.caso.concluido{opacity:.65}
 .score{float:right;text-align:center;background:#0d1117;border:1px solid var(--line);border-radius:12px;padding:8px 14px}
 .score b{font-size:1.6rem;display:block}
 .caso ul{margin:8px 0;padding-left:20px;color:var(--mut)}
 small{color:var(--mut)}a{color:var(--acc)}code{color:var(--ok)}
+.barra{height:10px;background:#0d1117;border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--ok)}
 .camadas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .camada{background:#22345c}.camada.ativa{background:var(--acc)}
 @media(max-width:640px){.score{float:none;margin-bottom:8px}}
@@ -38,58 +40,75 @@ small{color:var(--mut)}a{color:var(--acc)}code{color:var(--ok)}
 <body>
 <header>
 <h1>Painel Alto Fluxo</h1>
-<p class="mut"><b>Validação e operação inteligente.</b> Operação de alto fluxo perde
-prazo e qualidade quando ninguém enxerga risco, prazo e carga ao mesmo tempo.
-Aqui o caso entra, a empresa é conferida em API pública, o prazo é calculado em
-dias úteis com feriados, um score explicável ordena a fila e a pessoa decide —
-com auditoria de cada passo. Projeto de
-<a href="https://github.com/magnoolivee">Magno de Oliveira</a>, nascido de experiência
-real em operação de validação e automação de filas. Esta página é a demonstração
-pública, com dados fictícios; o sistema completo (Python + SQLite/SQL) está no repositório.</p>
+<p class="mut"><b>Expedição distribuída em dias úteis — sem pagar feriado à toa.</b>
+Distribuidora que concentra pedido e expedição em cima do prazo acaba pagando
+equipe em feriado e fim de semana. Aqui os feriados nacionais vêm ao vivo da
+BrasilAPI, a demanda é diluída nos dias úteis pela capacidade das equipes e
+alocação em feriado só acontece como exceção aprovada, com custo visível.
+Projeto de <a href="https://github.com/magnoolivee">Magno de Oliveira</a>, a partir
+da experiência dele em estoque, expedição e planejamento. Esta página é a
+demonstração pública, com dados fictícios; o sistema completo
+(Python + SQLite/SQL) está no repositório.</p>
+<p class="mut" id="fonte-feriados" role="status">Consultando feriados na BrasilAPI…</p>
 </header>
 <main>
 <section class="cards" id="cards" aria-label="Indicadores"></section>
 
-<h2>Fila de validação — atacar primeiro</h2>
-<form id="novo-caso">
-  <input name="cnpj" required inputmode="numeric" placeholder="CNPJ da empresa (só números)" aria-label="CNPJ">
-  <input name="descricao" required placeholder="Descreva o caso: ex. cadastro novo, documento divergente, cliente aguardando liberação urgente" aria-label="Descrição do caso">
-  <label class="mut"><input type="checkbox" name="divergente"> documento divergente</label>
-  <button>Validar e entrar na fila</button>
+<h2>Calendário de distribuição — próximos 14 dias</h2>
+<div class="calendario" id="calendario"></div>
+<p class="mut" id="economia"></p>
+<form id="config-custo">
+  <label>Custo estimado da hora em feriado (R$, parâmetro configurável)
+    <input name="custo" type="number" min="0" step="0.5" value="50"></label>
+  <button class="sec">Recalcular economia</button>
 </form>
-<p class="mut" id="aviso" role="status">A consulta de empresa e feriados é ao vivo na
-BrasilAPI. Se a API cair, o caso entra pendente de revalidação — a página não quebra.</p>
-<div id="fila"></div>
 
-<h2>Quadro de trabalho</h2>
+<h2>Nova demanda</h2>
 <form id="nova">
-  <input name="titulo" required placeholder="Nova demanda" aria-label="Título">
+  <input name="titulo" required placeholder="Título: ex. expedir pedidos urgentes da rota sul" aria-label="Título">
   <select name="tipo"><option>história</option><option selected>tarefa</option><option>incidente</option><option>melhoria</option></select>
   <select name="prioridade"><option>baixa</option><option selected>média</option><option>alta</option><option>crítica</option></select>
-  <button>Criar no backlog</button>
+  <label>Esforço (h) <input name="esforco" type="number" min="1" step="0.5" value="8"></label>
+  <label>Prazo <input name="prazo" type="date" required></label>
+  <button>Classificar e distribuir</button>
 </form>
+<p class="mut" id="aviso" role="status"></p>
+<div id="demandas"></div>
+
+<h2>Feriados conhecidos</h2>
+<p class="mut">Nacionais vêm da BrasilAPI ao vivo, com a fonte e a última
+sincronização no topo da página. A API é nacional: feriado estadual/local
+entra manual aqui.</p>
+<form id="novo-feriado">
+  <input name="data" type="date" required aria-label="Data do feriado">
+  <input name="nome" required placeholder="Nome do feriado local" aria-label="Nome">
+  <button class="sec">Cadastrar feriado manual</button>
+</form>
+<div class="grade" id="feriados"></div>
+
+<h2>Quadro de trabalho</h2>
 <div class="quadro" id="quadro"></div>
 
 <div class="grade">
-<section class="box"><h2>Sprints e cerimônias registradas</h2>
-<p><b>Sprint 1 — Fila de validação com prazo e score</b></p>
+<section class="box"><h2>Sprints em dias úteis e cerimônias</h2>
+<p><b>Sprint 1 — Expedição da virada do ano sem hora de feriado</b></p>
 <ul class="mut">
-<li><b>Planejamento:</b> meta fechada com a operação.</li>
-<li><b>Refinamento:</b> todo ponto do score tem motivo em texto.</li>
-<li><b>Diária:</b> priorizar prazo vencendo; impedimento registrado.</li>
-<li><b>Revisão:</b> TMO e retrabalho da semana com a operação.</li>
-<li><b>Retrospectiva:</b> uma melhoria por sprint, registrada.</li>
+<li><b>Planejamento:</b> capacidade calculada só em dias úteis.</li>
+<li><b>Refinamento:</b> esforço em horas e prazo de entrega por demanda.</li>
+<li><b>Diária:</b> antecipar o que vence logo depois do feriado.</li>
+<li><b>Revisão:</b> horas de feriado evitadas e custo estimado.</li>
+<li><b>Retrospectiva:</b> o que concentrou demanda, uma melhoria por sprint.</li>
 </ul></section>
-<section class="box"><h2>Riscos, dependências e carga</h2>
+<section class="box"><h2>Riscos e dependências</h2>
 <ul class="mut">
-<li>API externa fora do ar → timeout, log e caso pendente de revalidação.</li>
-<li>Demanda bloqueada por dependência → indicador e card sinalizado.</li>
-<li>Fila concentrando numa pessoa → distribuição por habilidade, carga e limite de WIP.</li>
+<li>Demanda concentra depois do feriado → diluir antes e mostrar o estouro.</li>
+<li>Feriado local fora da API nacional → cadastro manual com fonte.</li>
+<li>Coleta atrasada trava separação → dependência visível no quadro.</li>
 </ul></section>
 <section class="box"><h2>Requisitos com rastreabilidade</h2>
-<p class="mut">Requisito → demanda → teste → entrega, com versão e motivo de mudança.
-Exemplo: <b>RF04</b> (fila por score explicável, versão 2) → história da fila →
-teste do score → fila “atacar primeiro” nesta página.</p></section>
+<p class="mut">Requisito → demanda → teste → entrega, com versão e motivo.
+Exemplo: <b>RF03</b> (diluir nos dias úteis, versão 2) → pedidos da virada →
+teste do motor sem alocação em feriado → calendário desta página.</p></section>
 </div>
 
 <h2>Relatórios da operação</h2>
@@ -102,105 +121,237 @@ Clique numa camada para ver onde ela aparece de verdade.</p>
 <div id="camada-detalhe" style="margin-top:12px"></div>
 
 <h2>Banco de dados e SQL</h2>
-<p class="mut">Modelo relacional com chaves, restrições e índices: usuários, sprints,
-cerimônias, demandas, dependências, riscos, requisitos e versões, rastreabilidade,
-clientes, casos de validação, auditoria, decisões e logs de integração.
+<p class="mut">Modelo relacional com chaves, restrições e índices: equipes,
+demandas, feriados, alocações, sprints, cerimônias, riscos, dependências,
+requisitos e versões, rastreabilidade, auditoria e logs de integração.
 Relatório de gestor, do arquivo de consultas do projeto:</p>
-<pre style="background:#010409;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto">-- TMO por analista: tempo médio de atendimento dos casos concluídos
-SELECT u.nome, COUNT(*) AS concluidos,
-       ROUND(AVG((julianday(c.concluido_em)
-                - julianday(c.iniciado_em)) * 24 * 60), 1) AS tmo_minutos
-FROM casos_validacao c
-JOIN demandas d ON d.id = c.demanda_id
-LEFT JOIN usuarios u ON u.id = d.responsavel_id
-WHERE c.concluido_em IS NOT NULL
-GROUP BY u.nome ORDER BY tmo_minutos;</pre>
+<pre style="background:#010409;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto">-- Carga por dia: horas alocadas x capacidade, marcando feriado
+SELECT a.data,
+       CASE WHEN f.id IS NOT NULL THEN 'feriado: ' || f.nome
+            WHEN CAST(strftime('%w', a.data) AS INTEGER) IN (0,6)
+              THEN 'fim de semana' ELSE 'dia útil' END AS tipo_dia,
+       ROUND(SUM(a.horas), 1) AS horas_alocadas,
+       (SELECT ROUND(SUM(capacidade_horas_dia), 1) FROM equipes)
+         AS capacidade_dia
+FROM alocacoes a
+LEFT JOIN feriados f ON f.data = a.data
+GROUP BY a.data ORDER BY a.data;</pre>
 </main>
 <footer class="mut">HTML, CSS e JavaScript nesta página · sistema completo em Python + SQLite/SQL
-no repositório · automação sugere, a pessoa decide, tudo fica auditado.</footer>
+no repositório · automação distribui, a pessoa aprova exceção, tudo fica auditado.</footer>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hoje = new Date(); const dia = n => { const d = new Date(hoje); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
-
-let casos = [
- {empresa:"Comércio Exemplo Alfa LTDA", situacao:"ATIVA", descricao:"Cadastro novo com documento divergente do nome informado, cliente aguardando liberação urgente.", categoria:"Validação", urgencia:"Alta", acao:"conferir documento", score:80, motivos:["urgência Alta (+35)","documento divergente (+25)","prazo vence hoje (+20)"], prazo:dia(0), resp:"Magno de Oliveira", etapa:"fazendo", concluido:false},
- {empresa:"Serviços Modelo Beta ME", situacao:"ATIVA", descricao:"Empresa ativa, endereço confere, falta confirmar responsável legal.", categoria:"Validação", urgencia:"Média", acao:"aguardar cliente", score:28, motivos:["urgência Média (+20)","tentativas repetidas: 2 (+8)"], prazo:dia(3), resp:"Diego Analista", etapa:"a fazer", concluido:false},
- {empresa:"Distribuidora Fictícia Gama SA", situacao:"BAIXADA", descricao:"Empresa baixada na consulta cadastral; cadastro não entra na fila.", categoria:"Validação", urgencia:"Alta", acao:"rejeitar", score:75, motivos:["empresa baixada/inativa (+40)","urgência Alta (+35)"], prazo:dia(1), resp:"Magno de Oliveira", etapa:"concluído", concluido:true},
- {empresa:"Oficina Amostra Delta LTDA", situacao:"ATIVA", descricao:"Cadastro aprovado após correção de endereço pedida ao cliente.", categoria:"Validação", urgencia:"Média", acao:"aprovar", score:30, motivos:["urgência Média (+20)","retrabalho anterior (+10)"], prazo:dia(-1), resp:"Diego Analista", etapa:"concluído", concluido:true},
+const brl = v => Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const hoje = new Date(); hoje.setHours(0,0,0,0);
+const iso = d => d.toISOString().slice(0,10);
+const dia = n => { const d = new Date(hoje); d.setDate(d.getDate()+n); return d; };
+const EQUIPES = [
+  {id:1, nome:"Separação", habilidade:"separacao", capacidade:16},
+  {id:2, nome:"Expedição", habilidade:"expedicao", capacidade:16},
+  {id:3, nome:"Coleta e entrega", habilidade:"entrega", capacidade:8},
+];
+let feriados = new Map();       // data ISO -> {nome, fonte}
+let custoHora = 50;
+let demandas = [
+  {titulo:"Pedidos da virada do ano separados antes do feriado", tipo:"história", operacao:"pedido", prioridade:"alta", urgencia:"Alta", esforco:24, prazo:iso(dia(6)), equipe:1, status:"fazendo", excecao:false},
+  {titulo:"Expedir carga programada das rotas do interior", tipo:"tarefa", operacao:"expedicao", prioridade:"alta", urgencia:"Alta", esforco:20, prazo:iso(dia(7)), equipe:2, status:"a fazer", excecao:false},
+  {titulo:"Coleta atrasada trava a separação do lote", tipo:"incidente", operacao:"coleta", prioridade:"crítica", urgencia:"Alta", esforco:6, prazo:iso(dia(2)), equipe:3, status:"fazendo", excecao:false},
+  {titulo:"Inventário cíclico do corredor de alto giro", tipo:"tarefa", operacao:"separacao", prioridade:"média", urgencia:"Média", esforco:16, prazo:iso(dia(10)), equipe:1, status:"backlog", excecao:false},
+  {titulo:"Entregas prometidas para a primeira semana útil", tipo:"história", operacao:"entrega", prioridade:"alta", urgencia:"Média", esforco:18, prazo:iso(dia(8)), equipe:3, status:"a fazer", excecao:false},
+  {titulo:"Conferir pedidos grandes antes de liberar separação", tipo:"tarefa", operacao:"pedido", prioridade:"média", urgencia:"Média", esforco:8, prazo:iso(dia(4)), equipe:1, status:"revisão", excecao:false},
 ];
 const colunas = ["backlog","a fazer","fazendo","revisão","concluído"];
-let demandas = [
- {t:"Fila ordenada por risco e prazo",tipo:"história",p:"alta",s:"fazendo"},
- {t:"Modelar banco relacional da operação",tipo:"tarefa",p:"alta",s:"concluído"},
- {t:"Incidente: API externa retornando erro 500",tipo:"incidente",p:"crítica",s:"fazendo"},
- {t:"TMO, gargalo e retrabalho no painel",tipo:"história",p:"média",s:"revisão"},
- {t:"Documentar requisitos e fluxo",tipo:"tarefa",p:"média",s:"a fazer"},
- {t:"Sugestão automática de próxima ação",tipo:"melhoria",p:"baixa",s:"backlog"},
-];
+
+function ehUtil(d) { return d.getDay() > 0 && d.getDay() < 6 && !feriados.has(iso(d)); }
+function score(d) {
+  let pontos = {crítica:40, alta:30, média:18, baixa:8}[d.prioridade] || 18;
+  const motivos = [`prioridade ${d.prioridade} (+${pontos})`];
+  const u = {Alta:25, Média:12, Baixa:4}[d.urgencia] || 12;
+  pontos += u; motivos.push(`urgência ${d.urgencia} (+${u})`);
+  const dias = Math.round((new Date(d.prazo+"T00:00") - hoje) / 86400000);
+  if (dias <= 2) { pontos += 20; motivos.push(`prazo em ${dias} dia(s) (+20)`); }
+  else if (dias <= 5) { pontos += 10; motivos.push(`prazo em ${dias} dias (+10)`); }
+  if (d.esforco >= 16) { pontos += 10; motivos.push(`esforço grande: ${d.esforco}h (+10)`); }
+  return {score: Math.min(100, pontos), motivos};
+}
+function distribuir() {
+  // Mesmo motor do backend: dilui nos dias úteis, nunca em feriado por
+  // padrão; exceção aprovada aloca em feriado com custo calculado.
+  const livre = new Map();
+  const capacidade = Object.fromEntries(EQUIPES.map(e => [e.id, e.capacidade]));
+  const chave = (eq, data) => eq + "|" + data;
+  const saldo = (eq, data) => livre.has(chave(eq,data)) ? livre.get(chave(eq,data)) : capacidade[eq];
+  const alocacoes = [], estouros = [];
+  const ordenadas = demandas.filter(d => d.status !== "concluído")
+    .map(d => ({...d, ...score(d)})).sort((a,b) => b.score - a.score || a.prazo.localeCompare(b.prazo));
+  for (const d of ordenadas) {
+    let faltam = d.esforco;
+    const janela = [];
+    for (let t = new Date(hoje); iso(t) <= d.prazo; t.setDate(t.getDate()+1))
+      if (ehUtil(t) || (d.excecao && feriados.has(iso(t)))) janela.push(new Date(t));
+    const alocar = (data, teto) => {
+      let feito = 0;
+      const ordem = [...EQUIPES].sort((a,b) => (b.id===d.equipe)-(a.id===d.equipe));
+      for (const eq of ordem) {
+        if (feito >= teto - 0.001) break;
+        const horas = Math.min(teto - feito, saldo(eq.id, iso(data)));
+        if (horas <= 0.001) continue;
+        livre.set(chave(eq.id, iso(data)), saldo(eq.id, iso(data)) - horas);
+        alocacoes.push({titulo:d.titulo, equipe:eq.nome, data:iso(data), horas,
+                        emFeriado: feriados.has(iso(data))});
+        feito += horas;
+      }
+      return feito;
+    };
+    if (janela.length) {
+      const meta = faltam / janela.length;
+      for (const data of janela) { if (faltam <= 0.001) break; faltam -= alocar(data, Math.min(meta, faltam)); }
+      for (const data of janela) { if (faltam <= 0.001) break; faltam -= alocar(data, faltam); }
+    }
+    let depois = 0;
+    for (let t = dia(1); faltam > 0.001 && t <= dia(90); t.setDate(t.getDate()+1)) {
+      if (iso(t) <= d.prazo || !ehUtil(t)) continue;
+      const feito = alocar(t, faltam); faltam -= feito; depois += feito;
+    }
+    if (depois > 0.001 || faltam > 0.001)
+      estouros.push({titulo:d.titulo, horas: Math.round((depois+faltam)*10)/10});
+  }
+  // Comparação aberta: concentrar nos últimos dias antes do prazo.
+  const capacidadeDia = EQUIPES.reduce((s,e) => s + e.capacidade, 0);
+  let evitadas = 0;
+  for (const d of ordenadas) {
+    let faltam = d.esforco;
+    for (let t = new Date(d.prazo+"T00:00"); faltam > 0.001; t.setDate(t.getDate()-1)) {
+      const horas = Math.min(faltam, capacidadeDia);
+      if (feriados.has(iso(t)) || t.getDay() === 0 || t.getDay() === 6) evitadas += horas;
+      faltam -= horas;
+    }
+  }
+  const horasFeriado = alocacoes.filter(a => a.emFeriado).reduce((s,a) => s + a.horas, 0);
+  return {alocacoes, estouros, ordenadas,
+          horasFeriado: Math.round(horasFeriado*10)/10,
+          evitadas: Math.round(evitadas*10)/10};
+}
 
 function render() {
-  const abertos = casos.filter(c => !c.concluido);
+  const plano = distribuir();
+  const capacidadeDia = EQUIPES.reduce((s,e) => s + e.capacidade, 0);
   $("cards").innerHTML = [
-    [abertos.length, "casos abertos na fila"],
-    [abertos.filter(c => c.prazo === dia(0)).length + " / " + abertos.filter(c => c.prazo < dia(0)).length, "vencem hoje / vencidos"],
-    ["210 min", "TMO médio dos concluídos (demo)"],
-    [Math.round(100*demandas.filter(d=>d.s==="concluído").length/demandas.length)+"%", "do quadro concluído"],
-    [demandas.filter(d=>d.tipo==="incidente"&&d.p==="crítica"&&d.s!=="concluído").length, "incidentes críticos abertos"],
+    [demandas.filter(d=>d.status!=="concluído").length, "demandas abertas"],
+    [plano.evitadas + "h", "horas de feriado evitadas ao diluir"],
+    [brl(plano.evitadas * custoHora), "economia estimada (conta abaixo)"],
+    [plano.horasFeriado + "h", "horas em feriado (só exceção aprovada)"],
+    [plano.estouros.length, "demandas estourando o prazo"],
   ].map(([n,t]) => `<div class="card"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("");
 
-  $("fila").innerHTML = [...casos].sort((a,b) => (a.concluido-b.concluido) || b.score-a.score).map((c,i) => `
-    <article class="caso ${c.urgencia==="Alta"&&!c.concluido?"urgente":""} ${c.concluido?"concluido":""}">
-      <div class="score"><b>${c.score}</b><small>score de risco</small></div>
-      <span class="tag">urgência ${esc(c.urgencia)}</span><span class="tag">${esc(c.categoria)}</span>
-      <span class="tag">sugestão: ${esc(c.acao)}</span>
-      <h3>${esc(c.empresa)} <small>${esc(c.situacao)}</small></h3>
-      <p>${esc(c.descricao)}</p>
-      <small>Prazo ${esc(c.prazo)} · responsável: ${esc(c.resp)} · etapa: ${esc(c.etapa)}</small>
-      <ul>${c.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
-      ${c.concluido ? "<small>Decisão registrada na auditoria.</small>" : `
-        <button data-dec="aprovar" data-i="${casos.indexOf(c)}">Aprovar</button>
-        <button class="sec" data-dec="pedir correção" data-i="${casos.indexOf(c)}">Pedir correção</button>
-        <button class="perigo" data-dec="rejeitar" data-i="${casos.indexOf(c)}">Rejeitar</button>`}
+  $("calendario").innerHTML = Array.from({length:14}, (_,i) => dia(i)).map(d => {
+    const data = iso(d), feriado = feriados.get(data);
+    const horas = plano.alocacoes.filter(a => a.data === data).reduce((s,a) => s + a.horas, 0);
+    const tipo = feriado ? "feriado" : (d.getDay()===0||d.getDay()===6) ? "fim de semana" : "dia útil";
+    return `<div class="col"><h3>${data.slice(5)} · ${["dom","seg","ter","qua","qui","sex","sáb"][d.getDay()]}</h3>
+      <span class="tag">${feriado ? esc(feriado.nome) : tipo}</span>
+      <p><b>${Math.round(horas*10)/10}h</b> alocadas${tipo==="dia útil" ? " de " + capacidadeDia + "h" : ""}</p>
+      <div class="barra"><i style="width:${tipo==="dia útil" ? Math.min(100, 100*horas/capacidadeDia) : 0}%"></i></div></div>`;
+  }).join("");
+  $("economia").textContent =
+    `Comparação aberta: executar concentrado nos últimos dias antes do prazo cairia ` +
+    `${plano.evitadas}h em feriado/fim de semana. Conta: ${plano.evitadas}h evitadas x ` +
+    `${brl(custoHora)}/h = ${brl(plano.evitadas*custoHora)} (estimativa, parâmetro configurável).` +
+    (plano.estouros.length ? " Estouro: " + plano.estouros.map(e =>
+      `${e.titulo} (${e.horas}h após o prazo — antecipar, reforçar ou renegociar)`).join("; ")
+      : " Sem estouro de prazo.");
+
+  $("demandas").innerHTML = plano.ordenadas.map(d => `
+    <article class="caso">
+      <div class="score"><b>${d.score}</b><small>score de prioridade</small></div>
+      <span class="tag">${esc(d.operacao)}</span><span class="tag">${esc(d.prioridade)}</span>
+      <span class="tag">urgência ${esc(d.urgencia)}</span>
+      ${d.excecao ? '<span class="tag">exceção de feriado aprovada</span>' : ""}
+      <h3>${esc(d.titulo)}</h3>
+      <small>Esforço ${d.esforco}h · prazo ${esc(d.prazo)} ·
+        equipe: ${esc((EQUIPES.find(e=>e.id===d.equipe)||{}).nome || "—")} · etapa: ${esc(d.status)}</small>
+      <ul>${d.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
+      ${d.excecao ? "" : `<button class="sec" data-excecao="${esc(d.titulo)}">Aprovar exceção em feriado</button>`}
     </article>`).join("");
-  document.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => {
-    const c = casos[Number(b.dataset.i)];
-    if (b.dataset.dec === "pedir correção") { c.etapa = "a fazer"; c.motivos.push("retrabalho: correção pedida pela pessoa"); }
-    else { c.concluido = true; c.etapa = "concluído"; }
-    $("aviso").textContent = `Decisão registrada: ${b.dataset.dec} — ${c.empresa}. Sugestão era “${c.acao}”; a pessoa decidiu.`;
+  document.querySelectorAll("[data-excecao]").forEach(b => b.onclick = () => {
+    const d = demandas.find(x => x.titulo === b.dataset.excecao);
+    if (d) d.excecao = true;
+    $("aviso").textContent = `Exceção aprovada e registrada para “${b.dataset.excecao}”. ` +
+      `Horas em feriado e custo aparecem nos indicadores.`;
     render();
   });
 
+  $("feriados").innerHTML = [...feriados.entries()]
+    .filter(([data]) => data >= iso(hoje)).slice(0, 12).map(([data, f]) =>
+    `<div class="box"><b>${data}</b> — ${esc(f.nome)}<br><small>fonte: ${esc(f.fonte)}</small></div>`).join("")
+    || '<p class="mut">Nenhum feriado conhecido ainda.</p>';
+
   $("quadro").innerHTML = colunas.map(col => `<div class="col"><h3>${col}</h3>${
-    demandas.map((d,i)=>[d,i]).filter(([d])=>d.s===col).map(([d,i]) => `
-      <div class="dem ${d.p}"><span class="tag">${esc(d.tipo)}</span><span class="tag">${esc(d.p)}</span>
-      <br><b>${esc(d.t)}</b>
+    demandas.map((d,i)=>[d,i]).filter(([d])=>d.status===col).map(([d,i]) => `
+      <div class="dem ${d.prioridade}"><span class="tag">${esc(d.tipo)}</span><span class="tag">${esc(d.prioridade)}</span>
+      <br><b>${esc(d.titulo)}</b><br><small>${esc(d.operacao)} · ${d.esforco}h · prazo ${esc(d.prazo)}</small>
       ${col!=="concluído" ? `<br><button data-av="${i}">Avançar →</button>` : ""}</div>`).join("")
     || '<p class="mut">Vazio</p>'}</div>`).join("");
   document.querySelectorAll("[data-av]").forEach(b => b.onclick = () => {
-    const d = demandas[Number(b.dataset.av)]; d.s = colunas[colunas.indexOf(d.s)+1]; render();
+    const d = demandas[Number(b.dataset.av)];
+    d.status = colunas[colunas.indexOf(d.status)+1]; render();
   });
 
   $("relatorios").innerHTML = [
-    ["TMO por analista", "Magno: casos concluídos com TMO medido da abertura à decisão; Diego: idem, com retrabalho contado."],
-    ["Gargalo por etapa", "Tempo médio parado em cada etapa, calculado da auditoria de mudanças de status."],
-    ["SLA estourando", abertos.filter(c=>c.prazo<=dia(0)).map(c=>esc(c.empresa)+" (prazo "+esc(c.prazo)+")").join("; ") || "Nenhum caso vencendo."],
-    ["Qualidade da sugestão", "Percentual de decisões humanas que concordaram com a sugestão automática."],
+    ["Carga por equipe", EQUIPES.map(e => {
+      const aberto = demandas.filter(d=>d.equipe===e.id&&d.status!=="concluído")
+        .reduce((s,d)=>s+d.esforco,0);
+      return `${esc(e.nome)}: ${aberto}h abertas, ${e.capacidade}h/dia útil`; }).join("<br>")],
+    ["Em risco de prazo", plano.estouros.length
+      ? plano.estouros.map(e=>`${esc(e.titulo)}: ${e.horas}h após o prazo`).join("<br>")
+      : "Nenhuma demanda estourando com a distribuição atual."],
+    ["Exceção em feriado", `${plano.horasFeriado}h em feriado, custo estimado ${brl(plano.horasFeriado*custoHora)}.`],
+    ["Próximos feriados", [...feriados.entries()].filter(([d])=>d>=iso(hoje)).slice(0,4)
+      .map(([d,f])=>`${d} — ${esc(f.nome)}`).join("<br>") || "Consultando a API…"],
   ].map(([t,x]) => `<section class="box"><h3>${t}</h3><p class="mut">${x}</p></section>`).join("");
+}
+
+function classificar(titulo) {
+  const t = titulo.toLowerCase();
+  const operacao = /coleta|fornecedor/.test(t) ? "coleta"
+    : /entrega|entregar|rota/.test(t) ? "entrega"
+    : /separar|separação|estoque|inventário/.test(t) ? "separacao"
+    : /pedido/.test(t) ? "pedido" : "expedicao";
+  const urgencia = /urgente|atrasado|crítico|parado/.test(t) ? "Alta"
+    : /quando puder|programada/.test(t) ? "Baixa" : "Média";
+  return {operacao, urgencia};
 }
 $("nova").onsubmit = e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
-  demandas.push({t:d.titulo, tipo:d.tipo, p:d.prioridade, s:"backlog"});
+  const classe = classificar(d.titulo);
+  demandas.push({titulo:d.titulo, tipo:d.tipo, prioridade:d.prioridade,
+    esforco:Number(d.esforco), prazo:d.prazo, equipe:2, status:"backlog",
+    excecao:false, ...classe});
+  $("aviso").textContent = `Demanda classificada como ${classe.operacao}/${classe.urgencia} ` +
+    `e já distribuída nos dias úteis.`;
   e.target.reset(); render();
+};
+$("novo-feriado").onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  feriados.set(d.data, {nome:d.nome, fonte:"manual (feriado local)"});
+  feriados = new Map([...feriados.entries()].sort());
+  e.target.reset(); render();
+};
+$("config-custo").onsubmit = e => {
+  e.preventDefault();
+  custoHora = Number(new FormData(e.target).get("custo")) || 0;
+  render();
 };
 
 const CAMADAS = [
- ["Estratégia", "Prazo e qualidade sem perder o cliente", "Indicadores no topo desta página"],
- ["Processo", "Fila de validação com decisão humana + sprints com cerimônias registradas", "Fila acima + tabela de cerimônias no sistema completo"],
- ["Dados", "Modelo relacional: casos, auditoria, logs, requisitos, rastreabilidade", "database/schema.sql e database/queries.sql"],
- ["Aplicação", "Painel web, API REST própria e classificação com contrato JSON", "Esta página + rotas /api/* do sistema completo"],
- ["Tecnologia", "BrasilAPI ao vivo, Python padrão e SQLite", "Consulta de empresa/feriados abaixo, com fallback"],
+ ["Estratégia", "Não pagar feriado à toa: diluir protege margem e prazo", "Indicadores de economia no topo"],
+ ["Processo", "Planejamento de expedição por capacidade + sprints de dias úteis", "Calendário acima + cerimônias registradas"],
+ ["Dados", "Modelo relacional: demandas, equipes, feriados, alocações, auditoria", "database/schema.sql e database/queries.sql"],
+ ["Aplicação", "Painel web, API REST própria e motor de distribuição", "Esta página + rotas /api/* do sistema completo"],
+ ["Tecnologia", "BrasilAPI de feriados ao vivo, com cache e cadastro manual local", "Fonte e última sincronização no topo"],
 ];
 $("camadas").innerHTML = CAMADAS.map(([n],i) =>
   `${i?'<span class="mut">→</span>':""}<button class="camada" data-c="${i}">${n}</button>`).join("");
@@ -212,57 +363,41 @@ function camada(i) {
 document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => camada(Number(b.dataset.c)));
 camada(1);
 
-function classificar(descricao, divergente) {
-  const t = descricao.toLowerCase();
-  const categoria = /erro|bug|quebrou|falha|caiu/.test(t) ? "Bug"
-    : /como |dúvida|duvida|\?/.test(t) ? "Dúvida"
-    : /cadastro|documento|validar|empresa/.test(t) ? "Validação" : "Melhoria";
-  const urgencia = /urgente|parado|produção|crítico|aguardando liberação/.test(t) ? "Alta"
-    : /quando puder|sem pressa/.test(t) ? "Baixa" : "Média";
-  const acao = divergente ? "conferir documento" : categoria === "Dúvida" ? "aguardar cliente" : "aprovar";
-  return {categoria, urgencia, acao};
-}
-function somarDiasUteis(inicio, dias, feriados) {
-  const d = new Date(inicio); let faltam = dias;
-  while (faltam > 0) { d.setDate(d.getDate()+1);
-    if (d.getDay() > 0 && d.getDay() < 6 && !feriados.has(d.toISOString().slice(0,10))) faltam--; }
-  return d.toISOString().slice(0,10);
-}
-$("novo-caso").onsubmit = async e => {
-  e.preventDefault();
-  const dados = Object.fromEntries(new FormData(e.target));
-  const cnpj = dados.cnpj.replace(/\D/g, "");
-  const divergente = !!dados.divergente;
-  $("aviso").textContent = "Consultando empresa e feriados na BrasilAPI…";
-  let empresa = "Empresa aguardando revalidação", situacao = "DESCONHECIDA", feriados = new Set();
+// Feriados reais, ao vivo: BrasilAPI anos atual e seguinte.
+// Cache local só se a API cair, e a tela avisa que está usando cache.
+async function carregarFeriados() {
+  const anos = [hoje.getFullYear(), hoje.getFullYear() + 1];
+  const inicio = performance.now();
   try {
-    const [rEmp, rFer] = await Promise.all([
-      fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`),
-      fetch(`https://brasilapi.com.br/api/feriados/v1/${hoje.getFullYear()}`)]);
-    if (rEmp.ok) { const j = await rEmp.json();
-      empresa = j.razao_social || empresa;
-      situacao = (j.descricao_situacao_cadastral || situacao).toUpperCase(); }
-    else { $("aviso").textContent = "Empresa não encontrada na consulta cadastral. Confira o CNPJ."; return; }
-    if (rFer.ok) feriados = new Set((await rFer.json()).map(f => f.date));
-  } catch (_) { /* API caiu: segue pendente de revalidação */ }
-  const classe = classificar(dados.descricao, divergente);
-  const sla = {"Alta":2,"Média":5,"Baixa":10}[classe.urgencia];
-  const prazo = somarDiasUteis(hoje, sla, feriados);
-  let score = {"Alta":35,"Média":20,"Baixa":8}[classe.urgencia];
-  const motivos = [`urgência ${classe.urgencia} (+${score})`];
-  if (situacao !== "ATIVA") { score += 40; motivos.push(`empresa ${situacao.toLowerCase()} (+40)`); }
-  if (divergente) { score += 25; motivos.push("documento divergente (+25)"); }
-  const rejeitado = situacao !== "ATIVA" && situacao !== "DESCONHECIDA";
-  casos.push({empresa, situacao, descricao: dados.descricao, ...classe,
-    acao: rejeitado ? "rejeitar" : situacao === "DESCONHECIDA" ? "revalidar empresa" : classe.acao,
-    score: Math.min(100, score), motivos, prazo, resp: "a definir pela carga",
-    etapa: rejeitado ? "concluído" : "a fazer", concluido: rejeitado});
-  $("aviso").textContent = rejeitado
-    ? `${empresa}: situação ${situacao}. Caso rejeitado e auditado.`
-    : `${empresa} (${situacao}) entrou na fila: score ${Math.min(100,score)}, prazo ${prazo} (${sla} dias úteis).`;
-  e.target.reset(); render();
-};
+    const respostas = await Promise.all(anos.map(ano =>
+      fetch(`https://brasilapi.com.br/api/feriados/v1/${ano}`)));
+    if (!respostas.every(r => r.ok)) throw new Error("HTTP " + respostas.map(r=>r.status).join("/"));
+    const listas = await Promise.all(respostas.map(r => r.json()));
+    listas.flat().forEach(f => feriados.set(f.date, {nome:f.name, fonte:"brasilapi"}));
+    localStorage.setItem("feriados-brasilapi", JSON.stringify([...feriados.entries()]));
+    $("fonte-feriados").textContent =
+      `Fonte dos feriados: BrasilAPI ao vivo (brasilapi.com.br/api/feriados/v1/{ano}) · ` +
+      `anos ${anos.join(" e ")} · última sincronização agora, HTTP 200 em ` +
+      `${Math.round(performance.now()-inicio)} ms · ${listas.flat().length} feriados retornados. ` +
+      `Feriado estadual/local entra manual, porque a API é nacional.`;
+  } catch (erro) {
+    const cache = localStorage.getItem("feriados-brasilapi");
+    if (cache) {
+      feriados = new Map(JSON.parse(cache));
+      $("fonte-feriados").textContent =
+        `BrasilAPI indisponível agora (${erro.message}): usando cache local da última ` +
+        `sincronização, sem inventar feriado. Feriado local pode ser cadastrado manual.`;
+    } else {
+      $("fonte-feriados").textContent =
+        `BrasilAPI indisponível agora (${erro.message}) e sem cache local: ` +
+        `a distribuição segue só com fim de semana até a API voltar.`;
+    }
+  }
+  feriados = new Map([...feriados.entries()].sort());
+  render();
+}
 render();
+carregarFeriados();
 </script>
 </body>
 </html>

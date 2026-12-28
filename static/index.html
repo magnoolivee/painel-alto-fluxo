@@ -3,37 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel Alto Fluxo — Validação e Operação</title>
+<title>Painel Alto Fluxo — Expedição em Dias Úteis</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header>
   <h1>Painel Alto Fluxo</h1>
-  <p>Validação e operação inteligente: caso entra, empresa é conferida, prazo é
-     calculado em dias úteis, a fila é ordenada por risco com motivos e a pessoa decide.
-     Dados de demonstração fictícios ou mascarados.</p>
+  <p>Expedição distribuída em dias úteis: feriado consultado em API pública,
+     demanda diluída pela capacidade das equipes e nenhuma hora em feriado
+     sem aprovação registrada. Dados de demonstração fictícios.</p>
+  <p id="fonte-feriados" class="nota" role="status">Consultando feriados…</p>
 </header>
 
 <section id="cards" class="cards" aria-label="Indicadores"></section>
 
 <section>
-  <h2>Fila de validação — atacar primeiro</h2>
-  <form id="novo-caso">
-    <input name="cnpj" required inputmode="numeric" placeholder="CNPJ da empresa (só números)"
-           aria-label="CNPJ">
-    <input name="descricao" required placeholder="Descreva o caso: ex. cadastro novo, documento divergente, cliente aguardando liberação urgente"
-           aria-label="Descrição do caso">
-    <label class="check"><input type="checkbox" name="documento_divergente"> documento divergente</label>
-    <button>Validar e entrar na fila</button>
+  <h2>Calendário de distribuição — próximos 14 dias</h2>
+  <div id="calendario" class="quadro"></div>
+  <p id="economia" class="nota"></p>
+  <form id="config-custo">
+    <label>Custo estimado da hora em feriado (R$, parâmetro configurável)
+      <input name="custo" type="number" min="0" step="0.5" value="50"></label>
+    <button class="secundario">Recalcular economia</button>
   </form>
-  <p id="aviso-caso" class="nota" role="status"></p>
-  <div id="fila"></div>
 </section>
 
 <section>
-  <h2>Quadro de trabalho</h2>
+  <h2>Nova demanda</h2>
   <form id="nova">
-    <input name="titulo" required placeholder="Nova demanda: título" aria-label="Título">
+    <input name="titulo" required placeholder="Título: ex. expedir pedidos urgentes da rota sul" aria-label="Título">
+    <input name="descricao" placeholder="Descrição (a classificação lê daqui)" aria-label="Descrição">
     <select name="tipo" aria-label="Tipo">
       <option value="historia">História</option><option value="tarefa" selected>Tarefa</option>
       <option value="incidente">Incidente</option><option value="melhoria">Melhoria</option>
@@ -42,16 +41,37 @@
       <option value="baixa">Baixa</option><option value="media" selected>Média</option>
       <option value="alta">Alta</option><option value="critica">Crítica</option>
     </select>
-    <input name="pontos" type="number" min="1" value="3" aria-label="Pontos">
-    <input name="prazo" type="date" aria-label="Prazo">
-    <button>Criar no backlog</button>
+    <label>Esforço (h) <input name="esforco_horas" type="number" min="1" step="0.5" value="8"></label>
+    <label>Prazo <input name="prazo" type="date" required></label>
+    <button>Classificar e distribuir</button>
   </form>
+  <p id="aviso" class="nota" role="status"></p>
+  <div id="demandas"></div>
+</section>
+
+<section>
+  <h2>Feriados conhecidos</h2>
+  <p class="nota">Nacionais vêm da BrasilAPI ao vivo. A API é nacional:
+     feriado estadual/local entra manual aqui, com a fonte registrada.</p>
+  <form id="novo-feriado">
+    <input name="data" type="date" required aria-label="Data do feriado">
+    <input name="nome" required placeholder="Nome do feriado local" aria-label="Nome">
+    <select name="tipo" aria-label="Tipo">
+      <option value="local">Local</option><option value="estadual">Estadual</option>
+    </select>
+    <button class="secundario">Cadastrar feriado manual</button>
+  </form>
+  <div id="feriados" class="grade"></div>
+</section>
+
+<section>
+  <h2>Quadro de trabalho</h2>
   <div id="quadro" class="quadro"></div>
 </section>
 
 <section class="grade">
   <div>
-    <h2>Sprints e cerimônias</h2>
+    <h2>Sprints em dias úteis e cerimônias</h2>
     <div id="sprints"></div>
     <form id="nova-cerimonia">
       <select name="tipo" aria-label="Tipo de cerimônia">
@@ -67,9 +87,9 @@
     </form>
   </div>
   <div>
-    <h2>Riscos e dependências</h2>
+    <h2>Riscos, dependências e carga</h2>
     <div id="riscos"></div><div id="bloqueadas"></div>
-    <h2>Carga da equipe</h2>
+    <h2>Carga por equipe</h2>
     <div id="carga"></div>
   </div>
 </section>
@@ -87,21 +107,18 @@
 <section>
   <h2>Mapa de arquitetura</h2>
   <p class="nota">Estratégia → processo → dados → aplicação → tecnologia.
-     Clique numa camada para ver onde ela aparece de verdade no sistema.</p>
+     Clique numa camada para ver onde ela aparece de verdade.</p>
   <div id="arquitetura"></div>
   <div id="arquitetura-detalhe"></div>
 </section>
 
 <section class="grade">
   <div><h2>Auditoria recente</h2><div id="auditoria"></div></div>
-  <div><h2>Integrações externas</h2>
-    <p class="nota">Empresa e feriados conferidos na BrasilAPI, com timeout,
-       log mascarado e fallback quando a API cai.</p>
-    <div id="logs"></div></div>
+  <div><h2>Integração de feriados</h2><div id="logs"></div></div>
 </section>
 
-<footer>Painel Alto Fluxo · Python + SQLite/SQL · HTML, CSS e JavaScript ·
-  automação sugere, a pessoa decide, tudo fica auditado.</footer>
+<footer>Painel Alto Fluxo · Python + SQLite/SQL · feriados da BrasilAPI ·
+  automação distribui, a pessoa aprova exceção, tudo fica auditado.</footer>
 <script src="/static/app.js"></script>
 </body>
 </html>

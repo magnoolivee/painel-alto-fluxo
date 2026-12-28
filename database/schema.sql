@@ -1,17 +1,23 @@
--- Modelo relacional do Painel Alto Fluxo (SQLite local).
--- Mesmos conceitos de PostgreSQL/MySQL: PK, FK, CHECK, UNIQUE e índices.
--- Só dados fictícios ou mascarados entram na demonstração.
+-- Modelo relacional do Painel Alto Fluxo — Expedição em Dias Úteis.
+-- SQLite local; mesmos conceitos de PostgreSQL/MySQL: PK, FK, CHECK, índices.
+-- Só dados fictícios de demonstração.
 
 PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS equipes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome TEXT NOT NULL UNIQUE,
+  habilidade TEXT NOT NULL DEFAULT 'expedicao',
+  capacidade_horas_dia REAL NOT NULL CHECK (capacidade_horas_dia > 0)
+);
 
 CREATE TABLE IF NOT EXISTS usuarios (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   nome TEXT NOT NULL,
   papel TEXT NOT NULL CHECK (papel IN
-    ('product_owner','scrum_master','desenvolvedor','analista','negocio')),
+    ('product_owner','scrum_master','desenvolvedor','analista','operacao')),
   email TEXT NOT NULL UNIQUE,
-  habilidade TEXT NOT NULL DEFAULT 'geral',
-  limite_wip INTEGER NOT NULL DEFAULT 5 CHECK (limite_wip > 0)
+  equipe_id INTEGER REFERENCES equipes(id)
 );
 
 CREATE TABLE IF NOT EXISTS projetos (
@@ -33,7 +39,6 @@ CREATE TABLE IF NOT EXISTS sprints (
   CHECK (fim >= inicio)
 );
 
--- Cerimônia registrada de verdade: decisão e impedimento ficam na sprint.
 CREATE TABLE IF NOT EXISTS cerimonias (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sprint_id INTEGER NOT NULL REFERENCES sprints(id),
@@ -45,12 +50,26 @@ CREATE TABLE IF NOT EXISTS cerimonias (
   impedimento TEXT NOT NULL DEFAULT ''
 );
 
+-- Feriado nacional vem da BrasilAPI; estadual/local entra manual, porque
+-- a API pública é nacional. A fonte fica registrada em cada linha.
+CREATE TABLE IF NOT EXISTS feriados (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  data TEXT NOT NULL UNIQUE,
+  nome TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('nacional','estadual','local')),
+  fonte TEXT NOT NULL CHECK (fonte IN ('brasilapi','manual','cache')),
+  ano INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS demandas (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   projeto_id INTEGER NOT NULL REFERENCES projetos(id),
   sprint_id INTEGER REFERENCES sprints(id),
+  equipe_id INTEGER REFERENCES equipes(id),
   responsavel_id INTEGER REFERENCES usuarios(id),
   tipo TEXT NOT NULL CHECK (tipo IN ('historia','tarefa','incidente','melhoria')),
+  operacao TEXT NOT NULL DEFAULT 'expedicao'
+    CHECK (operacao IN ('pedido','coleta','separacao','expedicao','entrega')),
   titulo TEXT NOT NULL,
   descricao TEXT NOT NULL DEFAULT '',
   criterio_aceite TEXT NOT NULL DEFAULT '',
@@ -58,8 +77,18 @@ CREATE TABLE IF NOT EXISTS demandas (
     CHECK (status IN ('backlog','a_fazer','fazendo','revisao','concluido')),
   prioridade TEXT NOT NULL DEFAULT 'media'
     CHECK (prioridade IN ('baixa','media','alta','critica')),
+  urgencia TEXT NOT NULL DEFAULT 'Média' CHECK (urgencia IN ('Alta','Média','Baixa')),
+  origem_classificacao TEXT NOT NULL DEFAULT 'regras'
+    CHECK (origem_classificacao IN ('gemini','regras')),
+  proxima_acao TEXT NOT NULL DEFAULT 'distribuir',
+  score INTEGER NOT NULL DEFAULT 0 CHECK (score BETWEEN 0 AND 100),
+  motivos TEXT NOT NULL DEFAULT '[]',
   pontos INTEGER NOT NULL DEFAULT 1 CHECK (pontos > 0),
-  prazo TEXT,
+  esforco_horas REAL NOT NULL DEFAULT 4 CHECK (esforco_horas > 0),
+  prazo TEXT NOT NULL,
+  excecao_feriado_aprovada INTEGER NOT NULL DEFAULT 0
+    CHECK (excecao_feriado_aprovada IN (0,1)),
+  excecao_aprovada_por TEXT,
   criado_em TEXT NOT NULL DEFAULT (datetime('now')),
   concluido_em TEXT
 );
@@ -69,6 +98,19 @@ CREATE TABLE IF NOT EXISTS dependencias (
   depende_de_id INTEGER NOT NULL REFERENCES demandas(id),
   PRIMARY KEY (demanda_id, depende_de_id),
   CHECK (demanda_id <> depende_de_id)
+);
+
+-- Resultado do motor: quantas horas de cada demanda caem em cada dia.
+-- Por padrão nunca em feriado/fim de semana; exceção só aprovada por humano.
+CREATE TABLE IF NOT EXISTS alocacoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  demanda_id INTEGER NOT NULL REFERENCES demandas(id),
+  equipe_id INTEGER NOT NULL REFERENCES equipes(id),
+  data TEXT NOT NULL,
+  horas REAL NOT NULL CHECK (horas > 0),
+  em_feriado INTEGER NOT NULL DEFAULT 0 CHECK (em_feriado IN (0,1)),
+  custo_estimado REAL NOT NULL DEFAULT 0 CHECK (custo_estimado >= 0),
+  UNIQUE (demanda_id, equipe_id, data)
 );
 
 CREATE TABLE IF NOT EXISTS riscos (
@@ -92,7 +134,6 @@ CREATE TABLE IF NOT EXISTS requisitos (
   versao_atual INTEGER NOT NULL DEFAULT 1 CHECK (versao_atual > 0)
 );
 
--- Mudança de requisito não apaga o passado: cada versão fica registrada.
 CREATE TABLE IF NOT EXISTS requisito_versoes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   requisito_id INTEGER NOT NULL REFERENCES requisitos(id),
@@ -104,7 +145,6 @@ CREATE TABLE IF NOT EXISTS requisito_versoes (
   UNIQUE (requisito_id, versao)
 );
 
--- Rastreabilidade: requisito -> demanda -> teste -> entrega.
 CREATE TABLE IF NOT EXISTS rastreabilidade (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   requisito_id INTEGER NOT NULL REFERENCES requisitos(id),
@@ -116,40 +156,6 @@ CREATE TABLE IF NOT EXISTS rastreabilidade (
   UNIQUE (requisito_id, demanda_id)
 );
 
--- Empresa validada em API pública. CNPJ aparece mascarado na tela.
-CREATE TABLE IF NOT EXISTS clientes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  cnpj VARCHAR(14) NOT NULL UNIQUE,
-  razao_social VARCHAR(200) NOT NULL DEFAULT '',
-  situacao_cadastral VARCHAR(30) NOT NULL DEFAULT 'DESCONHECIDA',
-  municipio VARCHAR(100),
-  uf VARCHAR(2),
-  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
--- Caso da fila de validação, ligado a uma demanda do quadro.
-CREATE TABLE IF NOT EXISTS casos_validacao (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  demanda_id INTEGER NOT NULL UNIQUE REFERENCES demandas(id),
-  cliente_id INTEGER REFERENCES clientes(id),
-  descricao TEXT NOT NULL,
-  categoria TEXT NOT NULL CHECK (categoria IN ('Bug','Melhoria','Dúvida','Validação')),
-  urgencia TEXT NOT NULL CHECK (urgencia IN ('Alta','Média','Baixa')),
-  origem_classificacao TEXT NOT NULL CHECK (origem_classificacao IN ('gemini','regras')),
-  proxima_acao TEXT NOT NULL,
-  motivos TEXT NOT NULL DEFAULT '[]',
-  score INTEGER NOT NULL DEFAULT 0 CHECK (score BETWEEN 0 AND 100),
-  documento_divergente INTEGER NOT NULL DEFAULT 0 CHECK (documento_divergente IN (0,1)),
-  tentativas INTEGER NOT NULL DEFAULT 1 CHECK (tentativas > 0),
-  sla_dias_uteis INTEGER NOT NULL CHECK (sla_dias_uteis > 0),
-  prazo TEXT NOT NULL,
-  chave_idempotencia TEXT UNIQUE,
-  retrabalho INTEGER NOT NULL DEFAULT 0 CHECK (retrabalho >= 0),
-  iniciado_em TEXT NOT NULL DEFAULT (datetime('now')),
-  concluido_em TEXT
-);
-
--- Auditoria: quem mudou o quê, de onde para onde, quando.
 CREATE TABLE IF NOT EXISTS historico_status (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   demanda_id INTEGER NOT NULL REFERENCES demandas(id),
@@ -159,32 +165,24 @@ CREATE TABLE IF NOT EXISTS historico_status (
   alterado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Feedback humano: a sugestão automática e a decisão da pessoa.
-CREATE TABLE IF NOT EXISTS decisoes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  caso_id INTEGER NOT NULL REFERENCES casos_validacao(id),
-  sugestao TEXT NOT NULL,
-  decisao_humana TEXT NOT NULL
-    CHECK (decisao_humana IN ('aprovar','rejeitar','pedir_correcao')),
-  concordou INTEGER NOT NULL CHECK (concordou IN (0,1)),
-  analista TEXT NOT NULL,
-  observacao TEXT NOT NULL DEFAULT '',
-  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
--- Toda integração externa deixa log (payload/resposta mascarados).
 CREATE TABLE IF NOT EXISTS logs_integracao (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   servico VARCHAR(50) NOT NULL,
   url VARCHAR(300) NOT NULL,
   status_http INTEGER NOT NULL,
   duracao_ms INTEGER NOT NULL DEFAULT 0,
-  payload TEXT,
   resposta TEXT,
   criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Mapa de arquitetura ligado às telas e tabelas reais do sistema.
+-- Parâmetro configurável da operação (ex.: custo da hora em feriado).
+-- É valor de exemplo editável, não salário de ninguém.
+CREATE TABLE IF NOT EXISTS configuracoes (
+  chave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL,
+  descricao TEXT NOT NULL DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS componentes_arquitetura (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   camada TEXT NOT NULL CHECK (camada IN
@@ -195,14 +193,13 @@ CREATE TABLE IF NOT EXISTS componentes_arquitetura (
   UNIQUE (camada, nome)
 );
 
-CREATE INDEX IF NOT EXISTS idx_demandas_status   ON demandas(status);
-CREATE INDEX IF NOT EXISTS idx_demandas_sprint   ON demandas(sprint_id);
-CREATE INDEX IF NOT EXISTS idx_demandas_resp     ON demandas(responsavel_id);
-CREATE INDEX IF NOT EXISTS idx_demandas_prazo    ON demandas(prazo);
-CREATE INDEX IF NOT EXISTS idx_casos_score       ON casos_validacao(score DESC);
-CREATE INDEX IF NOT EXISTS idx_casos_prazo       ON casos_validacao(prazo);
-CREATE INDEX IF NOT EXISTS idx_historico_demanda ON historico_status(demanda_id, alterado_em);
-CREATE INDEX IF NOT EXISTS idx_logs_servico_data ON logs_integracao(servico, criado_em);
-CREATE INDEX IF NOT EXISTS idx_cerimonias_sprint ON cerimonias(sprint_id, data);
-CREATE INDEX IF NOT EXISTS idx_rastreab_req      ON rastreabilidade(requisito_id);
-CREATE INDEX IF NOT EXISTS idx_decisoes_caso     ON decisoes(caso_id);
+CREATE INDEX IF NOT EXISTS idx_demandas_status  ON demandas(status);
+CREATE INDEX IF NOT EXISTS idx_demandas_prazo   ON demandas(prazo);
+CREATE INDEX IF NOT EXISTS idx_demandas_equipe  ON demandas(equipe_id);
+CREATE INDEX IF NOT EXISTS idx_alocacoes_data   ON alocacoes(data);
+CREATE INDEX IF NOT EXISTS idx_alocacoes_equipe ON alocacoes(equipe_id, data);
+CREATE INDEX IF NOT EXISTS idx_feriados_ano     ON feriados(ano, data);
+CREATE INDEX IF NOT EXISTS idx_historico_dem    ON historico_status(demanda_id, alterado_em);
+CREATE INDEX IF NOT EXISTS idx_logs_servico     ON logs_integracao(servico, criado_em);
+CREATE INDEX IF NOT EXISTS idx_cerimonias_spr   ON cerimonias(sprint_id, data);
+CREATE INDEX IF NOT EXISTS idx_rastreab_req     ON rastreabilidade(requisito_id);

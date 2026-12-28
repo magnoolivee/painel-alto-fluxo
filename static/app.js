@@ -13,49 +13,76 @@ const post = async (url, dados) => {
                               body: JSON.stringify(dados)});
   return {status: r.status, corpo: await r.json()};
 };
-let arquiteturaDados = [];
+const brl = v => Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 
 async function carregar() {
-  const [demandas, dash, casos, sprints, riscos, requisitos, rel, arq, auditoria, logs] =
-    await Promise.all(["/api/demandas","/api/dashboard","/api/casos","/api/sprints",
+  const [dash, demandas, feriados, sprints, riscos, requisitos, rel, arq, auditoria, logs] =
+    await Promise.all(["/api/dashboard","/api/demandas","/api/feriados","/api/sprints",
       "/api/riscos","/api/requisitos","/api/relatorios","/api/arquitetura",
       "/api/auditoria","/api/logs"].map(get));
-  arquiteturaDados = arq;
+
+  const st = dash.feriados_status;
+  const ultima = st.ultima_sincronizacao;
+  document.querySelector("#fonte-feriados").textContent =
+    `Fonte dos feriados: ${st.fonte} · anos ${st.anos_consultados.join(" e ")} · ` +
+    (ultima ? `última sincronização ${ultima.criado_em} (HTTP ${ultima.status_http}, ${ultima.duracao_ms} ms)` : "sem sincronização ainda") +
+    (st.usando_cache ? " · API caiu: usando cache local" : " · chamada real à API");
 
   document.querySelector("#cards").innerHTML = [
-    [dash.casos.abertos ?? 0, "casos abertos na fila"],
-    [(dash.casos.vencem_hoje ?? 0) + " / " + (dash.casos.vencidos ?? 0), "vencem hoje / vencidos"],
-    [dash.casos.tmo_minutos != null ? dash.casos.tmo_minutos + " min" : "—", "TMO médio dos concluídos"],
-    [dash.sprint_ativa.percentual + "%", "da sprint ativa concluído"],
-    [dash.incidentes_criticos_abertos, "incidentes críticos abertos"],
-    [dash.concordancia_sugestao.pct != null ? dash.concordancia_sugestao.pct + "%" : "—",
-     "decisões que concordaram com a sugestão"],
+    [dash.demandas_abertas, "demandas abertas"],
+    [dash.comparacao.horas_feriado_evitadas + "h", "horas de feriado evitadas ao diluir"],
+    [brl(dash.comparacao.economia_estimada), "economia estimada (conta abaixo)"],
+    [dash.horas_em_feriado + "h", "horas em feriado (só exceção aprovada)"],
+    [dash.sprint_ativa.dias_uteis ?? "—", "dias úteis da sprint ativa"],
+    [dash.estouros.length, "demandas estourando o prazo"],
   ].map(([n,t]) => `<div class="card"><strong>${esc(n)}</strong><span>${esc(t)}</span></div>`).join("");
 
-  document.querySelector("#fila").innerHTML = casos.map(c => `
-    <article class="caso ${c.urgencia === "Alta" && !c.concluido_em ? "urgente" : ""}
-                            ${c.concluido_em ? "concluido" : ""}">
-      <div class="score"><b>${c.score}</b><small>score de risco</small></div>
-      <span class="selo ${esc(c.urgencia)}">urgência ${esc(c.urgencia)}</span>
-      <span class="selo">${esc(c.categoria)}</span>
-      <span class="selo">sugestão: ${esc(c.proxima_acao.replaceAll("_"," "))}</span>
-      <span class="selo">origem: ${esc(c.origem_classificacao)}</span>
-      <h3>${esc(c.empresa || "Empresa")} <small>CNPJ ${esc(c.cnpj_mascarado)} ·
-        ${esc(c.situacao_cadastral || "")}</small></h3>
-      <p>${esc(c.descricao)}</p>
-      <small>Prazo ${esc(c.prazo)} (SLA ${c.sla_dias_uteis} dias úteis) ·
-        responsável: ${esc(c.responsavel || "sem responsável — fila cheia")} ·
-        etapa: ${esc(NOME[c.status] || c.status)}${c.retrabalho ? " · retrabalho x" + c.retrabalho : ""}</small>
-      <ul>${c.motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
-      ${c.concluido_em ? "<small>Concluído em " + esc(c.concluido_em) + "</small>" : `
-        <button data-decisao="aprovar" data-caso="${c.caso_id}">Aprovar</button>
-        <button class="secundario" data-decisao="pedir_correcao" data-caso="${c.caso_id}">Pedir correção</button>
-        <button class="perigo" data-decisao="rejeitar" data-caso="${c.caso_id}">Rejeitar</button>`}
-    </article>`).join("") || "<p class='nota'>Fila vazia.</p>";
-  document.querySelectorAll("[data-decisao]").forEach(b => b.onclick = async () => {
-    await post(`/api/casos/${b.dataset.caso}/decisao`, {decisao: b.dataset.decisao});
+  document.querySelector("#calendario").innerHTML = dash.calendario.map(dia => `
+    <div class="coluna">
+      <h3>${esc(dia.data.slice(5))} · ${esc(dia.dia_semana)}</h3>
+      <span class="selo ${dia.tipo === "feriado" ? "critica" : dia.tipo === "util" ? "baixa" : "media"}">
+        ${dia.tipo === "feriado" ? esc(dia.feriado) : dia.tipo === "util" ? "dia útil" : "fim de semana"}</span>
+      <p><strong>${esc(dia.horas_alocadas)}h</strong> alocadas
+         ${dia.tipo === "util" ? "de " + esc(dia.capacidade_horas) + "h de capacidade" : ""}</p>
+      ${dia.custo_excecao ? `<p>Custo de exceção: ${brl(dia.custo_excecao)}</p>` : ""}
+      <div class="barra"><i style="width:${dia.capacidade_horas ? Math.min(100, 100*dia.horas_alocadas/dia.capacidade_horas) : 0}%"></i></div>
+    </div>`).join("");
+  document.querySelector("#economia").textContent =
+    `Comparação aberta: ${dash.comparacao.cenario} cairia ${dash.comparacao.horas_feriado_evitadas}h ` +
+    `em feriado/fim de semana. Conta: ${dash.comparacao.conta}.` +
+    (dash.estouros.length ? " Estouro: " + dash.estouros.map(e =>
+      `${e.titulo} (${e.horas_apos_prazo}h após o prazo — ${e.sugestao})`).join("; ") : " Sem estouro de prazo.");
+
+  document.querySelector("#demandas").innerHTML = demandas.map(d => `
+    <article class="caso ${d.prioridade === "critica" && d.status !== "concluido" ? "urgente" : ""}
+                            ${d.status === "concluido" ? "concluido" : ""}">
+      <div class="score"><b>${d.score}</b><small>score de prioridade</small></div>
+      <span class="selo">${esc(d.operacao)}</span><span class="selo ${esc(d.prioridade)}">${esc(d.prioridade)}</span>
+      <span class="selo">urgência ${esc(d.urgencia)}</span>
+      <span class="selo">sugestão: ${esc(d.proxima_acao.replaceAll("_"," "))}</span>
+      <span class="selo">origem: ${esc(d.origem_classificacao)}</span>
+      <h3>${esc(d.titulo)}</h3>
+      <p>${esc(d.descricao)}</p>
+      <small>Esforço ${esc(d.esforco_horas)}h · prazo ${esc(d.prazo)} ·
+        equipe: ${esc(d.equipe || "—")} · etapa: ${esc(NOME[d.status])}
+        ${d.excecao_feriado_aprovada ? " · exceção de feriado aprovada por " + esc(d.excecao_aprovada_por) : ""}</small>
+      <ul>${(d.motivos || []).map(m => `<li>${esc(m)}</li>`).join("")}</ul>
+      ${d.status !== "concluido" && !d.excecao_feriado_aprovada
+        ? `<button class="secundario" data-excecao="${d.id}">Aprovar exceção em feriado</button>` : ""}
+    </article>`).join("");
+  document.querySelectorAll("[data-excecao]").forEach(b => b.onclick = async () => {
+    const {corpo} = await post(`/api/demandas/${b.dataset.excecao}/excecao-feriado`,
+                               {aprovado_por: "Magno de Oliveira"});
+    document.querySelector("#aviso").textContent =
+      `Exceção aprovada e registrada. Horas em feriado agora: ${corpo.horas_em_feriado}h, ` +
+      `custo estimado ${brl(corpo.custo_excecao_feriado)}.`;
     carregar();
   });
+
+  document.querySelector("#feriados").innerHTML = feriados
+    .filter(f => f.data >= new Date().toISOString().slice(0,10)).slice(0, 12).map(f => `
+    <div class="bloco"><strong>${esc(f.data)}</strong> — ${esc(f.nome)}
+      <br><small>${esc(f.tipo)} · fonte: ${esc(f.fonte)}</small></div>`).join("");
 
   document.querySelector("#quadro").innerHTML = COLUNAS.map(col => `
     <div class="coluna"><h3>${NOME[col]}</h3>
@@ -63,10 +90,7 @@ async function carregar() {
       <article class="demanda">
         <span class="selo">${esc(d.tipo)}</span><span class="selo ${esc(d.prioridade)}">${esc(d.prioridade)}</span>
         <strong>${esc(d.titulo)}</strong>
-        <small>${esc(d.descricao)}</small>
-        <small>Aceite: ${esc(d.criterio_aceite)}</small>
-        <small>${esc(d.responsavel || "sem responsável")} · ${esc(d.sprint || "sem sprint")} ·
-          ${d.pontos} pts${d.prazo ? " · prazo " + esc(d.prazo) : ""}</small>
+        <small>${esc(d.operacao)} · ${esc(d.esforco_horas)}h · prazo ${esc(d.prazo)}</small>
         ${col !== "concluido" ? `<button data-mover="${d.id}" data-para="${COLUNAS[COLUNAS.indexOf(col)+1]}">Avançar →</button>` : ""}
       </article>`).join("") || "<p class='nota'>Vazio</p>"}
     </div>`).join("");
@@ -79,7 +103,8 @@ async function carregar() {
   document.querySelector("#sprints").innerHTML = sprints.map(s => `
     <div class="bloco"><strong>${esc(s.nome)}</strong> <span class="selo">${esc(s.status)}</span>
       <br>Meta: ${esc(s.meta)}<br><small>${esc(s.inicio)} até ${esc(s.fim)} ·
-      ${s.concluidas ?? 0}/${s.demandas ?? 0} demandas concluídas</small>
+      ${s.dias_uteis} dias úteis · capacidade ${esc(s.capacidade_horas)}h ·
+      esforço ${esc(s.esforco_horas)}h</small>
       ${s.cerimonias.map(c => `<p><span class="selo">${esc(CERIMONIA[c.tipo] || c.tipo)}</span>
         ${esc(c.data)} — ${esc(c.decisao)}
         ${c.impedimento ? "<br><small>Impedimento: " + esc(c.impedimento) + "</small>" : ""}</p>`).join("")}
@@ -91,12 +116,11 @@ async function carregar() {
       <br>Mitigação: ${esc(r.mitigacao)}</div>`).join("");
   document.querySelector("#bloqueadas").innerHTML = dash.bloqueadas.length
     ? "<p class='nota'>Bloqueadas agora: " + dash.bloqueadas.map(b => esc(b.titulo)).join("; ") + "</p>" : "";
-
-  const max = Math.max(1, ...dash.carga_equipe.map(c => c.demandas));
+  const max = Math.max(1, ...dash.carga_equipe.map(c => c.esforco_aberto));
   document.querySelector("#carga").innerHTML = dash.carga_equipe.map(c => `
-    <div class="bloco"><strong>${esc(c.nome)}</strong> (${esc(c.habilidade)}) —
-      ${c.demandas} abertas de ${c.limite_wip} no limite, ${c.pontos} pts
-      <div class="barra"><i style="width:${100*c.demandas/max}%"></i></div></div>`).join("");
+    <div class="bloco"><strong>${esc(c.nome)}</strong> — ${esc(c.esforco_aberto)}h abertas,
+      capacidade ${esc(c.capacidade_horas_dia)}h/dia útil
+      <div class="barra"><i style="width:${100*c.esforco_aberto/max}%"></i></div></div>`).join("");
 
   document.querySelector("#requisitos").innerHTML = requisitos.map(r => `
     <div class="bloco"><strong>${esc(r.codigo)}</strong>
@@ -110,25 +134,22 @@ async function carregar() {
         r.versoes.map(v => "v" + v.versao + " (" + esc(v.motivo) + ")").join(" · ") + "</small>" : ""}
     </div>`).join("");
 
-  const tabela = (titulo, linhasHtml) =>
-    `<div class="bloco"><h3>${titulo}</h3>${linhasHtml || "<p class='nota'>Sem dados ainda.</p>"}</div>`;
+  const tabela = (titulo, html) =>
+    `<div class="bloco"><h3>${titulo}</h3>${html || "<p class='nota'>Sem dados ainda.</p>"}</div>`;
   document.querySelector("#relatorios").innerHTML =
-    tabela("TMO por analista", rel.tmo_por_analista.map(t =>
-      `<p>${esc(t.analista || "sem responsável")}: ${t.casos_concluidos} concluídos,
-       TMO ${esc(t.tmo_minutos)} min, retrabalhos ${t.retrabalhos}</p>`).join("")) +
-    tabela("Gargalo por etapa", rel.gargalo_por_etapa.map(g =>
-      `<p>${esc(NOME[g.etapa] || g.etapa)}: ${esc(g.horas_medias)}h médias
-       (${g.passagens} passagens)</p>`).join("")) +
-    tabela("SLA estourando", rel.sla_estourando.map(s =>
-      `<p>${esc(s.empresa)} — prazo ${esc(s.prazo)}, score ${s.score},
-       ${esc(s.responsavel || "sem responsável")}</p>`).join("")) +
-    tabela("Integrações externas", rel.erro_integracoes.map(e =>
+    tabela("Carga por dia", rel.carga_por_dia.map(d =>
+      `<p>${esc(d.data)} (${esc(d.tipo_dia)}): ${esc(d.horas_alocadas)}h de ${esc(d.capacidade_dia)}h</p>`).join("")) +
+    tabela("Em risco de prazo", rel.em_risco_de_prazo.map(d =>
+      `<p>${esc(d.titulo)} — ${esc(d.esforco_horas)}h até ${esc(d.prazo)} (score ${d.score})</p>`).join("")) +
+    tabela("Equipe acima da capacidade", rel.acima_da_capacidade.map(e =>
+      `<p>${esc(e.equipe)}: ${esc(e.esforco)}h abertas, ${esc(e.capacidade_horas_dia)}h/dia</p>`).join("")) +
+    tabela("Exceção em feriado", `<p>${rel.horas_feriado_excecao.horas}h em feriado,
+      custo estimado ${brl(rel.horas_feriado_excecao.custo)}</p>`) +
+    tabela("Integração de feriados", rel.erro_integracoes.map(e =>
       `<p>${esc(e.dia)} · ${esc(e.servico)}: ${e.chamadas} chamadas, ${e.erros} erros,
        ${esc(e.duracao_media_ms)} ms em média</p>`).join("")) +
-    tabela("Acima do limite de WIP", rel.acima_do_wip.map(a =>
-      `<p>${esc(a.nome)}: ${a.abertas} abertas, limite ${a.limite_wip}</p>`).join("")) +
-    tabela("Empresa reincidente sem conclusão", rel.reincidentes.map(r =>
-      `<p>${esc(r.empresa)}</p>`).join(""));
+    tabela("Próximos feriados", rel.proximos_feriados.map(f =>
+      `<p>${esc(f.data)} — ${esc(f.nome)} <small>(${esc(f.fonte)})</small></p>`).join(""));
 
   document.querySelector("#arquitetura").innerHTML =
     `<div class="camadas">` + arq.map((c, i) =>
@@ -151,26 +172,28 @@ async function carregar() {
   document.querySelector("#logs").innerHTML = logs.length ? logs.slice(0, 12).map(l =>
     `<p><small>${esc(l.criado_em)}</small> ${esc(l.servico)} · HTTP ${l.status_http} ·
      ${l.duracao_ms} ms<br><small>${esc(l.url)}</small></p>`).join("")
-    : "<p class='nota'>Nenhuma chamada externa ainda nesta base. Abra um caso para ver o log nascer.</p>";
+    : "<p class='nota'>Nenhuma chamada externa registrada ainda.</p>";
 }
 
-document.querySelector("#novo-caso").onsubmit = async e => {
-  e.preventDefault();
-  const dados = Object.fromEntries(new FormData(e.target));
-  dados.documento_divergente = !!dados.documento_divergente;
-  dados.chave_idempotencia = "web-" + Date.now();
-  const {corpo} = await post("/api/casos", dados);
-  document.querySelector("#aviso-caso").textContent = corpo.erro || corpo.aviso ||
-    `Caso ${corpo.caso_id} na fila: ${corpo.empresa}, score ${corpo.score}, ` +
-    `prazo ${corpo.prazo}, responsável ${corpo.responsavel || "a definir"}.`;
-  e.target.reset(); carregar();
-};
 document.querySelector("#nova").onsubmit = async e => {
   e.preventDefault();
   const dados = Object.fromEntries(new FormData(e.target));
-  dados.pontos = Number(dados.pontos);
-  await post("/api/demandas", dados);
+  dados.esforco_horas = Number(dados.esforco_horas);
+  const {corpo} = await post("/api/demandas", dados);
+  document.querySelector("#aviso").textContent = corpo.erro ||
+    `Demanda ${corpo.id} classificada como ${corpo.classificacao.operacao}/${corpo.classificacao.urgencia} ` +
+    `(origem ${corpo.origem_classificacao}), score ${corpo.score} e já distribuída nos dias úteis.`;
   e.target.reset(); carregar();
+};
+document.querySelector("#novo-feriado").onsubmit = async e => {
+  e.preventDefault();
+  await post("/api/feriados", Object.fromEntries(new FormData(e.target)));
+  e.target.reset(); carregar();
+};
+document.querySelector("#config-custo").onsubmit = async e => {
+  e.preventDefault();
+  await post("/api/config", {custo_hora_feriado: Number(new FormData(e.target).get("custo"))});
+  carregar();
 };
 document.querySelector("#nova-cerimonia").onsubmit = async e => {
   e.preventDefault();
