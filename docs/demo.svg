@@ -4,9 +4,9 @@
 <text x="88" y="104" fill="#f0f6fc" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="700">Expedição distribuída em dias úteis — sem pagar feriado à toa</text>
 <text x="88" y="142" fill="#7ee787" font-family="Segoe UI, Arial, sans-serif" font-size="21">BrasilAPI feriados ao vivo · fonte, ano e última sincronização na tela</text>
 <g font-family="Segoe UI, Arial, sans-serif">
-  <g><rect x="88" y="178" width="300" height="104" rx="16" fill="#0d1117" stroke="#30363d"/><text x="112" y="218" fill="#8b949e" font-size="19">Horas de feriado evitadas</text><text x="112" y="262" fill="#f0f6fc" font-size="38" font-weight="700">44h</text></g>
-  <g><rect x="412" y="178" width="300" height="104" rx="16" fill="#0d1117" stroke="#30363d"/><text x="436" y="218" fill="#8b949e" font-size="19">Economia estimada</text><text x="436" y="262" fill="#f0f6fc" font-size="38" font-weight="700">R$ 2.200,00</text></g>
-  <g><rect x="736" y="178" width="376" height="104" rx="16" fill="#0d1117" stroke="#30363d"/><text x="760" y="218" fill="#8b949e" font-size="19">Conta aberta</text><text x="760" y="262" fill="#f0f6fc" font-size="27" font-weight="700">44h × R$ 50,00/h</text></g>
+  <g><rect x="88" y="178" width="300" height="104" rx="16" fill="#0d1117" stroke="#30363d"/><text x="112" y="218" fill="#8b949e" font-size="19">Horas de feriado evitadas</text><text x="112" y="262" fill="#f0f6fc" font-size="38" font-weight="700">32h</text></g>
+  <g><rect x="412" y="178" width="300" height="104" rx="16" fill="#0d1117" stroke="#30363d"/><text x="436" y="218" fill="#8b949e" font-size="19">Economia estimada</text><text x="436" y="262" fill="#f0f6fc" font-size="38" font-weight="700">R$ 1.600,00</text></g>
+  <g><rect x="736" y="178" width="376" height="104" rx="16" fill="#0d1117" stroke="#30363d"/><text x="760" y="218" fill="#8b949e" font-size="19">Conta aberta</text><text x="760" y="262" fill="#f0f6fc" font-size="27" font-weight="700">32h × R$ 50,00/h</text></g>
 </g>
 <g font-family="Segoe UI, Arial, sans-serif" font-size="20">
   <text x="88" y="338" fill="#f0f6fc" font-weight="700">Calendário de distribuição</text>
