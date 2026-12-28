@@ -1,4 +1,4 @@
-# Roteiro de estudo — DeliveryOps AI (explicar na entrevista)
+# Roteiro de estudo — DeliveryOps AI
 
 1. **Fluxo inteiro em 30s:** React chama a API REST do Spring Boot; o
    controller valida, o service calcula risco, o JPA grava no PostgreSQL e a

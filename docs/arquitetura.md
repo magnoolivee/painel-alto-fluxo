@@ -1,38 +1,68 @@
-# Arquitetura e Arquitetura Corporativa
+# Arquitetura — Painel Alto Fluxo
 
 ## Visão em camadas
 ```text
 [Navegador: HTML/CSS/JavaScript]
-            |  HTTP + JSON (API REST)
+            |  HTTP + JSON (API REST própria)
 [Backend Python: app.py]
-      |                 |
-[SQLite relacional]  [API pública do GitHub]
- schema.sql           api.github.com (integração)
+      |                    |
+[SQLite relacional]   [BrasilAPI pública]
+ schema.sql            CNPJ + feriados (integração com log e fallback)
+      |
+[IA externa opcional: Gemini, só com chave e contrato JSON validado]
 ```
 
-## Como cada camada conversa
-1. A página chama `GET /api/demandas`, `/api/dashboard`, `/api/sprints`,
-   `/api/riscos`, `/api/requisitos` e `/api/github`.
-2. O backend consulta o SQLite com JOIN, GROUP BY e subconsultas
-   (ver `database/queries.sql`) e responde JSON.
-3. Criar demanda é `POST /api/demandas`; mover no quadro é
-   `PATCH /api/demandas/{id}` com o novo status.
-4. A integração busca repositórios em `api.github.com/users/{usuario}/repos`;
-   se a rede ou a API falhar, devolve aviso e a página segue funcionando.
+## Como cada parte conversa
+1. A tela chama `GET /api/casos`, `/api/dashboard`, `/api/demandas`,
+   `/api/sprints`, `/api/requisitos`, `/api/relatorios`, `/api/arquitetura`,
+   `/api/auditoria` e `/api/logs`.
+2. Abrir caso é `POST /api/casos`: confere a empresa na BrasilAPI, classifica,
+   calcula prazo em dias úteis com feriados, pontua o risco com motivos,
+   distribui por habilidade/carga e grava auditoria. A mesma chave de
+   idempotência enviada de novo devolve o caso existente, sem duplicar.
+3. Decidir é `POST /api/casos/{id}/decisao`: a decisão humana vira feedback
+   comparável com a sugestão, move o quadro e fecha o TMO.
+4. Mover demanda é `PATCH /api/demandas/{id}`; cerimônia é
+   `POST /api/cerimonias`; nova versão de requisito é
+   `POST /api/requisitos/{id}/versoes`.
+5. Toda chamada externa passa por um único caminho com timeout e log
+   mascarado (`logs_integracao`): API fora do ar vira caso pendente de
+   revalidação ou classificação por regras, nunca tela quebrada.
 
-## Arquitetura Corporativa (estratégia → tecnologia)
-- **Estratégia do negócio:** entregar demanda certa, no prazo, com risco visível.
-- **Processos:** Scrum (sprint, refinamento, diária, revisão, retrospectiva)
-  e gestão de incidentes, riscos e dependências.
-- **Dados:** modelo relacional (projetos, sprints, demandas, usuários,
-  dependências, riscos, requisitos) como fonte única da verdade.
-- **Aplicações:** portal web + API REST + integração externa (GitHub).
-- **Tecnologia:** Python, SQLite/SQL, HTML, CSS, JavaScript e HTTP/JSON.
-  Em produção, a mesma arquitetura trocaria SQLite por MySQL/PostgreSQL e
-  ganharia autenticação, logs e deploy em nuvem, sem mudar o desenho.
+## Mapa: estratégia → processo → dados → aplicação → tecnologia
+O mesmo mapa aparece clicável na tela, vindo da tabela
+`componentes_arquitetura` — cada componente aponta onde aparece de verdade.
 
-## IA aplicada (com responsabilidade)
-Próximo passo desenhado no backlog: sugerir prioridade e resumir demandas
-com IA a partir do texto, sempre com revisão humana antes de decidir.
-É o uso que a vaga pede: automação, análise de dados e apoio à decisão,
-sem entregar a decisão para a máquina.
+- **Estratégia:** prazo e qualidade sem perder o cliente. Validar rápido
+  sem aprovar cadastro errado; risco e SLA visíveis para decidir.
+  Aparece nos indicadores do topo.
+- **Processo:** fila de validação com decisão humana e entrega em sprints
+  com cerimônias registradas (decisão e impedimento). Aparece na fila,
+  no quadro e nas tabelas `casos_validacao` e `cerimonias`.
+- **Dados:** modelo relacional como fonte única da verdade — casos,
+  demandas, dependências, riscos, requisitos e versões, rastreabilidade,
+  auditoria, decisões e logs. Aparece em `database/schema.sql` e nas
+  consultas de `database/queries.sql` que alimentam os relatórios.
+- **Aplicação:** painel web, API REST própria e classificação automática
+  com contrato JSON. Aparece em `static/`, nas rotas `/api/*` e na
+  função `classificar()` de `app.py`.
+- **Tecnologia:** BrasilAPI pública para empresa e feriados, Python só com
+  biblioteca padrão e SQLite. Em produção, o mesmo desenho troca o banco
+  por PostgreSQL/MySQL e ganha autenticação e deploy, sem mudar o fluxo.
+
+## Decisões e por quê
+- **Log de integração sempre:** API externa cai; o time precisa rastrear se
+  o erro foi nosso ou de terceiro, com duração e status HTTP.
+- **IA com contrato, não texto solto:** resposta fora do JSON validado é
+  descartada e o classificador por regras assume, com a origem registrada.
+  A sugestão nunca decide sozinha: a pessoa aprova, rejeita ou pede correção,
+  e a concordância vira indicador.
+- **Score explicável:** cada ponto tem motivo em texto. Fila ordenada por
+  caixa-preta ninguém confia nem consegue defender.
+- **Feriado na regra de prazo:** SLA contado em dia corrido fura na
+  primeira semana com feriado; dia útil de verdade evita a promessa errada.
+- **Dado fictício/mascarado:** demonstração não expõe documento de ninguém;
+  CNPJ aparece mascarado na tela e nos logs.
+- **Monolito pequeno e explicável:** um backend, um banco, uma tela.
+  Evolução em Java/Spring Boot, PostgreSQL e React/TypeScript está em
+  `deliveryops-ai/`, como próximo passo do mesmo desenho.

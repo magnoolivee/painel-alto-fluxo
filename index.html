@@ -3,121 +3,266 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel Alto Fluxo — Gestão de Demandas</title>
-<meta name="description" content="Projeto de estudo: quadro Scrum estilo JIRA, modelagem relacional, SQL, requisitos, arquitetura corporativa e consumo da API pública do GitHub.">
+<title>Painel Alto Fluxo — Validação e Operação Inteligente</title>
+<meta name="description" content="Fila de validação com empresa conferida em API pública, prazo em dias úteis com feriados, score de risco explicável, decisão humana e auditoria.">
 <style>
 :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#9da7b3;--acc:#2f81f7;--ok:#3fb950;--warn:#d29922;--bad:#f85149}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
 header,main,footer{max-width:1180px;margin:auto;padding:20px}
 h1{margin:.2em 0;font-size:clamp(1.6rem,4vw,2.4rem)}h2{margin-top:1.6em}.mut{color:var(--mut)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.card,.col,.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.card b{font-size:1.9rem;display:block}.quadro{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card,.col,.box,.caso{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card b{font-size:1.9rem;display:block}.card span{color:var(--mut)}
+.quadro{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .col h3{margin:.1em 0 .7em;font-size:.95rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 .dem{background:#0d1117;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px;margin:8px 0}
 .dem.critica{border-left-color:var(--bad)}.dem.alta{border-left-color:var(--warn)}
-.tag{font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut)}
-button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;margin-top:8px}
-form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}input,select{background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px}
-.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-pre{background:#010409;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:.85rem}
-a{color:var(--acc)}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.tag{font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut);margin-right:4px}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;margin:8px 6px 0 0;font:inherit}
+button.sec{background:#22345c}button.perigo{background:#5c2222}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+input,select{background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+input[name=descricao]{flex:1;min-width:240px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.caso{margin-bottom:12px;border-left:5px solid var(--acc)}
+.caso.urgente{border-left-color:var(--bad)}.caso.concluido{opacity:.65}
+.score{float:right;text-align:center;background:#0d1117;border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.score b{font-size:1.6rem;display:block}
+.caso ul{margin:8px 0;padding-left:20px;color:var(--mut)}
+small{color:var(--mut)}a{color:var(--acc)}code{color:var(--ok)}
+.camadas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.camada{background:#22345c}.camada.ativa{background:var(--acc)}
+@media(max-width:640px){.score{float:none;margin-bottom:8px}}
 </style>
 </head>
 <body>
 <header>
 <h1>Painel Alto Fluxo</h1>
-<p class="mut">Quadro Scrum estilo JIRA, sprints, riscos e dependências, requisitos funcionais e não
-funcionais, modelagem relacional com SQL, arquitetura corporativa, IA com revisão humana e
-consumo real da <b>API pública do GitHub</b>. Projeto de estudo de
-<a href="https://github.com/magnoolivee">Magno de Oliveira</a> para a vaga Analista
-Desenvolvedor de Sistemas. Esta página é a demonstração pública; o sistema completo
-(Python + SQLite) está no repositório.</p>
+<p class="mut"><b>Validação e operação inteligente.</b> Operação de alto fluxo perde
+prazo e qualidade quando ninguém enxerga risco, prazo e carga ao mesmo tempo.
+Aqui o caso entra, a empresa é conferida em API pública, o prazo é calculado em
+dias úteis com feriados, um score explicável ordena a fila e a pessoa decide —
+com auditoria de cada passo. Projeto de
+<a href="https://github.com/magnoolivee">Magno de Oliveira</a>, nascido de experiência
+real em operação de validação e automação de filas. Esta página é a demonstração
+pública, com dados fictícios; o sistema completo (Python + SQLite/SQL) está no repositório.</p>
 </header>
 <main>
 <section class="cards" id="cards" aria-label="Indicadores"></section>
 
-<h2>Quadro Scrum</h2>
+<h2>Fila de validação — atacar primeiro</h2>
+<form id="novo-caso">
+  <input name="cnpj" required inputmode="numeric" placeholder="CNPJ da empresa (só números)" aria-label="CNPJ">
+  <input name="descricao" required placeholder="Descreva o caso: ex. cadastro novo, documento divergente, cliente aguardando liberação urgente" aria-label="Descrição do caso">
+  <label class="mut"><input type="checkbox" name="divergente"> documento divergente</label>
+  <button>Validar e entrar na fila</button>
+</form>
+<p class="mut" id="aviso" role="status">A consulta de empresa e feriados é ao vivo na
+BrasilAPI. Se a API cair, o caso entra pendente de revalidação — a página não quebra.</p>
+<div id="fila"></div>
+
+<h2>Quadro de trabalho</h2>
 <form id="nova">
-<input name="titulo" required placeholder="Nova demanda" aria-label="Título">
-<select name="tipo"><option>história</option><option selected>tarefa</option><option>incidente</option><option>melhoria</option></select>
-<select name="prioridade"><option>baixa</option><option selected>média</option><option>alta</option><option>crítica</option></select>
-<button>Criar no backlog</button>
+  <input name="titulo" required placeholder="Nova demanda" aria-label="Título">
+  <select name="tipo"><option>história</option><option selected>tarefa</option><option>incidente</option><option>melhoria</option></select>
+  <select name="prioridade"><option>baixa</option><option selected>média</option><option>alta</option><option>crítica</option></select>
+  <button>Criar no backlog</button>
 </form>
 <div class="quadro" id="quadro"></div>
 
 <div class="grade">
-<section class="box"><h2>Sprints e cerimônias</h2>
-<p><b>Sprint 12 — Integração e dados</b> (meta: fechar fluxo de demanda com API e SQL).</p>
-<p class="mut">Planejamento, diária, refinamento, revisão e retrospectiva organizam cada sprint;
-prioridade, risco, dependência e entrega ficam registrados no quadro.</p></section>
-<section class="box"><h2>Riscos e dependências</h2>
-<ul><li>API externa fora do ar → página avisa e segue (timeout + tratamento de erro).</li>
-<li>Demanda bloqueada por dependência → indicador no topo e card marcado.</li>
-<li>Requisito ambíguo → refinamento com critério de aceite antes da sprint.</li></ul></section>
-<section class="box"><h2>Requisitos e regras</h2>
-<ul><li><b>RF:</b> criar, priorizar e mover demandas; registrar incidente e dependência.</li>
-<li><b>RNF:</b> resposta rápida, tema escuro, funciona no celular, erro de API não derruba a página.</li>
-<li><b>Regra:</b> card só avança com critério de aceite; IA sugere, humano decide.</li></ul></section>
-<section class="box"><h2>IA e arquitetura corporativa</h2>
-<p>IA entra para priorizar backlog e resumir incidentes, sempre com revisão humana.
-Arquitetura liga <b>estratégia → processos → dados → aplicações → tecnologia</b>:
-negócio pede, processo organiza, dado sustenta, aplicação entrega.</p></section>
+<section class="box"><h2>Sprints e cerimônias registradas</h2>
+<p><b>Sprint 1 — Fila de validação com prazo e score</b></p>
+<ul class="mut">
+<li><b>Planejamento:</b> meta fechada com a operação.</li>
+<li><b>Refinamento:</b> todo ponto do score tem motivo em texto.</li>
+<li><b>Diária:</b> priorizar prazo vencendo; impedimento registrado.</li>
+<li><b>Revisão:</b> TMO e retrabalho da semana com a operação.</li>
+<li><b>Retrospectiva:</b> uma melhoria por sprint, registrada.</li>
+</ul></section>
+<section class="box"><h2>Riscos, dependências e carga</h2>
+<ul class="mut">
+<li>API externa fora do ar → timeout, log e caso pendente de revalidação.</li>
+<li>Demanda bloqueada por dependência → indicador e card sinalizado.</li>
+<li>Fila concentrando numa pessoa → distribuição por habilidade, carga e limite de WIP.</li>
+</ul></section>
+<section class="box"><h2>Requisitos com rastreabilidade</h2>
+<p class="mut">Requisito → demanda → teste → entrega, com versão e motivo de mudança.
+Exemplo: <b>RF04</b> (fila por score explicável, versão 2) → história da fila →
+teste do score → fila “atacar primeiro” nesta página.</p></section>
 </div>
 
-<h2>Banco de dados e SQL</h2>
-<p class="mut">Modelo relacional: <code>equipes</code>, <code>responsaveis</code>, <code>sprints</code>,
-<code>demandas</code>, <code>dependencias</code>, <code>riscos</code>, <code>requisitos</code>
-(chaves primárias/estrangeiras e restrições). Consulta do dashboard:</p>
-<pre>-- carga da equipe: junção + filtro + agregação + subconsulta
-SELECT r.nome, COUNT(d.id) AS abertas, SUM(d.pontos) AS pontos
-FROM responsaveis r
-JOIN demandas d ON d.responsavel_id = r.id
-WHERE d.status &lt;&gt; 'concluido'
-GROUP BY r.nome
-HAVING SUM(d.pontos) &gt; (SELECT AVG(pontos) FROM demandas);</pre>
+<h2>Relatórios da operação</h2>
+<div class="grade" id="relatorios"></div>
 
-<h2>Integração: API pública do GitHub (ao vivo)</h2>
-<p class="mut">Consumo real de <code>GET https://api.github.com/users/magnoolivee/repos</code>,
-sem chave. Se a API falhar, a página avisa e continua.</p>
-<div class="grade" id="github"><p class="mut">Carregando repositórios…</p></div>
+<h2>Mapa de arquitetura</h2>
+<p class="mut">Estratégia → processo → dados → aplicação → tecnologia.
+Clique numa camada para ver onde ela aparece de verdade.</p>
+<div class="camadas" id="camadas"></div>
+<div id="camada-detalhe" style="margin-top:12px"></div>
+
+<h2>Banco de dados e SQL</h2>
+<p class="mut">Modelo relacional com chaves, restrições e índices: usuários, sprints,
+cerimônias, demandas, dependências, riscos, requisitos e versões, rastreabilidade,
+clientes, casos de validação, auditoria, decisões e logs de integração.
+Relatório de gestor, do arquivo de consultas do projeto:</p>
+<pre style="background:#010409;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto">-- TMO por analista: tempo médio de atendimento dos casos concluídos
+SELECT u.nome, COUNT(*) AS concluidos,
+       ROUND(AVG((julianday(c.concluido_em)
+                - julianday(c.iniciado_em)) * 24 * 60), 1) AS tmo_minutos
+FROM casos_validacao c
+JOIN demandas d ON d.id = c.demanda_id
+LEFT JOIN usuarios u ON u.id = d.responsavel_id
+WHERE c.concluido_em IS NOT NULL
+GROUP BY u.nome ORDER BY tmo_minutos;</pre>
 </main>
-<footer class="mut">HTML, CSS e JavaScript nesta página · sistema completo em Python + SQLite/SQL no repositório.</footer>
+<footer class="mut">HTML, CSS e JavaScript nesta página · sistema completo em Python + SQLite/SQL
+no repositório · automação sugere, a pessoa decide, tudo fica auditado.</footer>
 <script>
-const colunas=["backlog","a fazer","fazendo","revisão","concluído"];
-let demandas=[
- {t:"Levantar requisitos do fluxo de cadastro",tipo:"história",p:"alta",s:"fazendo"},
- {t:"Modelar tabelas e relacionamentos",tipo:"tarefa",p:"alta",s:"revisão"},
- {t:"Consulta SQL de carga da equipe",tipo:"tarefa",p:"média",s:"fazendo"},
- {t:"Incidente: API externa com timeout",tipo:"incidente",p:"crítica",s:"a fazer"},
- {t:"IA sugere prioridade do backlog (revisão humana)",tipo:"melhoria",p:"média",s:"backlog"},
- {t:"Documentar regras de negócio e fluxo",tipo:"tarefa",p:"média",s:"concluído"},
- {t:"Retrospectiva da sprint 11",tipo:"tarefa",p:"baixa",s:"concluído"}];
-const $=id=>document.getElementById(id);
-function render(){
- const abertas=demandas.filter(d=>d.s!=="concluído").length;
- const crit=demandas.filter(d=>d.tipo==="incidente"&&d.p==="crítica"&&d.s!=="concluído").length;
- const pct=Math.round(100*demandas.filter(d=>d.s==="concluído").length/demandas.length);
- $("cards").innerHTML=[["Demandas",demandas.length],["Abertas",abertas],
-  ["Incidentes críticos",crit],["Concluído",pct+"%"]]
-  .map(([k,v])=>`<div class="card"><b>${v}</b>${k}</div>`).join("");
- $("quadro").innerHTML=colunas.map(c=>`<div class="col"><h3>${c}</h3>${
-  demandas.map((d,i)=>d.s===c?`<div class="dem ${d.p}"><b>${d.t}</b><br>
-   <span class="tag">${d.tipo}</span> <span class="tag">${d.p}</span>
-   ${c!=="concluído"?`<br><button onclick="avancar(${i})">Avançar →</button>`:""}</div>`:"").join("")
-  ||'<p class="mut">—</p>'}</div>`).join("");
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hoje = new Date(); const dia = n => { const d = new Date(hoje); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
+
+let casos = [
+ {empresa:"Comércio Exemplo Alfa LTDA", situacao:"ATIVA", descricao:"Cadastro novo com documento divergente do nome informado, cliente aguardando liberação urgente.", categoria:"Validação", urgencia:"Alta", acao:"conferir documento", score:80, motivos:["urgência Alta (+35)","documento divergente (+25)","prazo vence hoje (+20)"], prazo:dia(0), resp:"Magno de Oliveira", etapa:"fazendo", concluido:false},
+ {empresa:"Serviços Modelo Beta ME", situacao:"ATIVA", descricao:"Empresa ativa, endereço confere, falta confirmar responsável legal.", categoria:"Validação", urgencia:"Média", acao:"aguardar cliente", score:28, motivos:["urgência Média (+20)","tentativas repetidas: 2 (+8)"], prazo:dia(3), resp:"Diego Analista", etapa:"a fazer", concluido:false},
+ {empresa:"Distribuidora Fictícia Gama SA", situacao:"BAIXADA", descricao:"Empresa baixada na consulta cadastral; cadastro não entra na fila.", categoria:"Validação", urgencia:"Alta", acao:"rejeitar", score:75, motivos:["empresa baixada/inativa (+40)","urgência Alta (+35)"], prazo:dia(1), resp:"Magno de Oliveira", etapa:"concluído", concluido:true},
+ {empresa:"Oficina Amostra Delta LTDA", situacao:"ATIVA", descricao:"Cadastro aprovado após correção de endereço pedida ao cliente.", categoria:"Validação", urgencia:"Média", acao:"aprovar", score:30, motivos:["urgência Média (+20)","retrabalho anterior (+10)"], prazo:dia(-1), resp:"Diego Analista", etapa:"concluído", concluido:true},
+];
+const colunas = ["backlog","a fazer","fazendo","revisão","concluído"];
+let demandas = [
+ {t:"Fila ordenada por risco e prazo",tipo:"história",p:"alta",s:"fazendo"},
+ {t:"Modelar banco relacional da operação",tipo:"tarefa",p:"alta",s:"concluído"},
+ {t:"Incidente: API externa retornando erro 500",tipo:"incidente",p:"crítica",s:"fazendo"},
+ {t:"TMO, gargalo e retrabalho no painel",tipo:"história",p:"média",s:"revisão"},
+ {t:"Documentar requisitos e fluxo",tipo:"tarefa",p:"média",s:"a fazer"},
+ {t:"Sugestão automática de próxima ação",tipo:"melhoria",p:"baixa",s:"backlog"},
+];
+
+function render() {
+  const abertos = casos.filter(c => !c.concluido);
+  $("cards").innerHTML = [
+    [abertos.length, "casos abertos na fila"],
+    [abertos.filter(c => c.prazo === dia(0)).length + " / " + abertos.filter(c => c.prazo < dia(0)).length, "vencem hoje / vencidos"],
+    ["210 min", "TMO médio dos concluídos (demo)"],
+    [Math.round(100*demandas.filter(d=>d.s==="concluído").length/demandas.length)+"%", "do quadro concluído"],
+    [demandas.filter(d=>d.tipo==="incidente"&&d.p==="crítica"&&d.s!=="concluído").length, "incidentes críticos abertos"],
+  ].map(([n,t]) => `<div class="card"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("");
+
+  $("fila").innerHTML = [...casos].sort((a,b) => (a.concluido-b.concluido) || b.score-a.score).map((c,i) => `
+    <article class="caso ${c.urgencia==="Alta"&&!c.concluido?"urgente":""} ${c.concluido?"concluido":""}">
+      <div class="score"><b>${c.score}</b><small>score de risco</small></div>
+      <span class="tag">urgência ${esc(c.urgencia)}</span><span class="tag">${esc(c.categoria)}</span>
+      <span class="tag">sugestão: ${esc(c.acao)}</span>
+      <h3>${esc(c.empresa)} <small>${esc(c.situacao)}</small></h3>
+      <p>${esc(c.descricao)}</p>
+      <small>Prazo ${esc(c.prazo)} · responsável: ${esc(c.resp)} · etapa: ${esc(c.etapa)}</small>
+      <ul>${c.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
+      ${c.concluido ? "<small>Decisão registrada na auditoria.</small>" : `
+        <button data-dec="aprovar" data-i="${casos.indexOf(c)}">Aprovar</button>
+        <button class="sec" data-dec="pedir correção" data-i="${casos.indexOf(c)}">Pedir correção</button>
+        <button class="perigo" data-dec="rejeitar" data-i="${casos.indexOf(c)}">Rejeitar</button>`}
+    </article>`).join("");
+  document.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => {
+    const c = casos[Number(b.dataset.i)];
+    if (b.dataset.dec === "pedir correção") { c.etapa = "a fazer"; c.motivos.push("retrabalho: correção pedida pela pessoa"); }
+    else { c.concluido = true; c.etapa = "concluído"; }
+    $("aviso").textContent = `Decisão registrada: ${b.dataset.dec} — ${c.empresa}. Sugestão era “${c.acao}”; a pessoa decidiu.`;
+    render();
+  });
+
+  $("quadro").innerHTML = colunas.map(col => `<div class="col"><h3>${col}</h3>${
+    demandas.map((d,i)=>[d,i]).filter(([d])=>d.s===col).map(([d,i]) => `
+      <div class="dem ${d.p}"><span class="tag">${esc(d.tipo)}</span><span class="tag">${esc(d.p)}</span>
+      <br><b>${esc(d.t)}</b>
+      ${col!=="concluído" ? `<br><button data-av="${i}">Avançar →</button>` : ""}</div>`).join("")
+    || '<p class="mut">Vazio</p>'}</div>`).join("");
+  document.querySelectorAll("[data-av]").forEach(b => b.onclick = () => {
+    const d = demandas[Number(b.dataset.av)]; d.s = colunas[colunas.indexOf(d.s)+1]; render();
+  });
+
+  $("relatorios").innerHTML = [
+    ["TMO por analista", "Magno: casos concluídos com TMO medido da abertura à decisão; Diego: idem, com retrabalho contado."],
+    ["Gargalo por etapa", "Tempo médio parado em cada etapa, calculado da auditoria de mudanças de status."],
+    ["SLA estourando", abertos.filter(c=>c.prazo<=dia(0)).map(c=>esc(c.empresa)+" (prazo "+esc(c.prazo)+")").join("; ") || "Nenhum caso vencendo."],
+    ["Qualidade da sugestão", "Percentual de decisões humanas que concordaram com a sugestão automática."],
+  ].map(([t,x]) => `<section class="box"><h3>${t}</h3><p class="mut">${x}</p></section>`).join("");
 }
-function avancar(i){const d=demandas[i];d.s=colunas[colunas.indexOf(d.s)+1];render();}
-$("nova").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
- demandas.push({t:f.get("titulo"),tipo:f.get("tipo"),p:f.get("prioridade"),s:"backlog"});
- e.target.reset();render();};
+$("nova").onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  demandas.push({t:d.titulo, tipo:d.tipo, p:d.prioridade, s:"backlog"});
+  e.target.reset(); render();
+};
+
+const CAMADAS = [
+ ["Estratégia", "Prazo e qualidade sem perder o cliente", "Indicadores no topo desta página"],
+ ["Processo", "Fila de validação com decisão humana + sprints com cerimônias registradas", "Fila acima + tabela de cerimônias no sistema completo"],
+ ["Dados", "Modelo relacional: casos, auditoria, logs, requisitos, rastreabilidade", "database/schema.sql e database/queries.sql"],
+ ["Aplicação", "Painel web, API REST própria e classificação com contrato JSON", "Esta página + rotas /api/* do sistema completo"],
+ ["Tecnologia", "BrasilAPI ao vivo, Python padrão e SQLite", "Consulta de empresa/feriados abaixo, com fallback"],
+];
+$("camadas").innerHTML = CAMADAS.map(([n],i) =>
+  `${i?'<span class="mut">→</span>':""}<button class="camada" data-c="${i}">${n}</button>`).join("");
+function camada(i) {
+  document.querySelectorAll("[data-c]").forEach((b,j)=>b.classList.toggle("ativa", i===j));
+  const [n, desc, onde] = CAMADAS[i];
+  $("camada-detalhe").innerHTML = `<div class="box"><b>${n}</b><br>${desc}<br><small>Onde aparece: ${onde}</small></div>`;
+}
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => camada(Number(b.dataset.c)));
+camada(1);
+
+function classificar(descricao, divergente) {
+  const t = descricao.toLowerCase();
+  const categoria = /erro|bug|quebrou|falha|caiu/.test(t) ? "Bug"
+    : /como |dúvida|duvida|\?/.test(t) ? "Dúvida"
+    : /cadastro|documento|validar|empresa/.test(t) ? "Validação" : "Melhoria";
+  const urgencia = /urgente|parado|produção|crítico|aguardando liberação/.test(t) ? "Alta"
+    : /quando puder|sem pressa/.test(t) ? "Baixa" : "Média";
+  const acao = divergente ? "conferir documento" : categoria === "Dúvida" ? "aguardar cliente" : "aprovar";
+  return {categoria, urgencia, acao};
+}
+function somarDiasUteis(inicio, dias, feriados) {
+  const d = new Date(inicio); let faltam = dias;
+  while (faltam > 0) { d.setDate(d.getDate()+1);
+    if (d.getDay() > 0 && d.getDay() < 6 && !feriados.has(d.toISOString().slice(0,10))) faltam--; }
+  return d.toISOString().slice(0,10);
+}
+$("novo-caso").onsubmit = async e => {
+  e.preventDefault();
+  const dados = Object.fromEntries(new FormData(e.target));
+  const cnpj = dados.cnpj.replace(/\D/g, "");
+  const divergente = !!dados.divergente;
+  $("aviso").textContent = "Consultando empresa e feriados na BrasilAPI…";
+  let empresa = "Empresa aguardando revalidação", situacao = "DESCONHECIDA", feriados = new Set();
+  try {
+    const [rEmp, rFer] = await Promise.all([
+      fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`),
+      fetch(`https://brasilapi.com.br/api/feriados/v1/${hoje.getFullYear()}`)]);
+    if (rEmp.ok) { const j = await rEmp.json();
+      empresa = j.razao_social || empresa;
+      situacao = (j.descricao_situacao_cadastral || situacao).toUpperCase(); }
+    else { $("aviso").textContent = "Empresa não encontrada na consulta cadastral. Confira o CNPJ."; return; }
+    if (rFer.ok) feriados = new Set((await rFer.json()).map(f => f.date));
+  } catch (_) { /* API caiu: segue pendente de revalidação */ }
+  const classe = classificar(dados.descricao, divergente);
+  const sla = {"Alta":2,"Média":5,"Baixa":10}[classe.urgencia];
+  const prazo = somarDiasUteis(hoje, sla, feriados);
+  let score = {"Alta":35,"Média":20,"Baixa":8}[classe.urgencia];
+  const motivos = [`urgência ${classe.urgencia} (+${score})`];
+  if (situacao !== "ATIVA") { score += 40; motivos.push(`empresa ${situacao.toLowerCase()} (+40)`); }
+  if (divergente) { score += 25; motivos.push("documento divergente (+25)"); }
+  const rejeitado = situacao !== "ATIVA" && situacao !== "DESCONHECIDA";
+  casos.push({empresa, situacao, descricao: dados.descricao, ...classe,
+    acao: rejeitado ? "rejeitar" : situacao === "DESCONHECIDA" ? "revalidar empresa" : classe.acao,
+    score: Math.min(100, score), motivos, prazo, resp: "a definir pela carga",
+    etapa: rejeitado ? "concluído" : "a fazer", concluido: rejeitado});
+  $("aviso").textContent = rejeitado
+    ? `${empresa}: situação ${situacao}. Caso rejeitado e auditado.`
+    : `${empresa} (${situacao}) entrou na fila: score ${Math.min(100,score)}, prazo ${prazo} (${sla} dias úteis).`;
+  e.target.reset(); render();
+};
 render();
-fetch("https://api.github.com/users/magnoolivee/repos?sort=updated&per_page=6")
- .then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
- .then(repos=>{$("github").innerHTML=repos.map(r=>`<div class="box">
-   <b><a href="${r.html_url}">${r.name}</a></b><p class="mut">${r.description||"Sem descrição"}</p>
-   <span class="tag">${r.language||"—"}</span> <span class="tag">★ ${r.stargazers_count}</span></div>`).join("");})
- .catch(()=>{$("github").innerHTML='<p class="mut">API do GitHub indisponível agora — o resto da página segue funcionando.</p>';});
 </script>
 </body>
 </html>

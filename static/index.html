@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Alto Fluxo — Validação e Operação</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Painel Alto Fluxo</h1>
+  <p>Validação e operação inteligente: caso entra, empresa é conferida, prazo é
+     calculado em dias úteis, a fila é ordenada por risco com motivos e a pessoa decide.
+     Dados de demonstração fictícios ou mascarados.</p>
+</header>
+
+<section id="cards" class="cards" aria-label="Indicadores"></section>
+
+<section>
+  <h2>Fila de validação — atacar primeiro</h2>
+  <form id="novo-caso">
+    <input name="cnpj" required inputmode="numeric" placeholder="CNPJ da empresa (só números)"
+           aria-label="CNPJ">
+    <input name="descricao" required placeholder="Descreva o caso: ex. cadastro novo, documento divergente, cliente aguardando liberação urgente"
+           aria-label="Descrição do caso">
+    <label class="check"><input type="checkbox" name="documento_divergente"> documento divergente</label>
+    <button>Validar e entrar na fila</button>
+  </form>
+  <p id="aviso-caso" class="nota" role="status"></p>
+  <div id="fila"></div>
+</section>
+
+<section>
+  <h2>Quadro de trabalho</h2>
+  <form id="nova">
+    <input name="titulo" required placeholder="Nova demanda: título" aria-label="Título">
+    <select name="tipo" aria-label="Tipo">
+      <option value="historia">História</option><option value="tarefa" selected>Tarefa</option>
+      <option value="incidente">Incidente</option><option value="melhoria">Melhoria</option>
+    </select>
+    <select name="prioridade" aria-label="Prioridade">
+      <option value="baixa">Baixa</option><option value="media" selected>Média</option>
+      <option value="alta">Alta</option><option value="critica">Crítica</option>
+    </select>
+    <input name="pontos" type="number" min="1" value="3" aria-label="Pontos">
+    <input name="prazo" type="date" aria-label="Prazo">
+    <button>Criar no backlog</button>
+  </form>
+  <div id="quadro" class="quadro"></div>
+</section>
+
+<section class="grade">
+  <div>
+    <h2>Sprints e cerimônias</h2>
+    <div id="sprints"></div>
+    <form id="nova-cerimonia">
+      <select name="tipo" aria-label="Tipo de cerimônia">
+        <option value="planejamento">Planejamento</option>
+        <option value="refinamento">Refinamento</option>
+        <option value="diaria" selected>Diária</option>
+        <option value="revisao">Revisão</option>
+        <option value="retrospectiva">Retrospectiva</option>
+      </select>
+      <input name="decisao" required placeholder="Decisão registrada" aria-label="Decisão">
+      <input name="impedimento" placeholder="Impedimento (se houver)" aria-label="Impedimento">
+      <button>Registrar cerimônia</button>
+    </form>
+  </div>
+  <div>
+    <h2>Riscos e dependências</h2>
+    <div id="riscos"></div><div id="bloqueadas"></div>
+    <h2>Carga da equipe</h2>
+    <div id="carga"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Requisitos, versões e rastreabilidade</h2>
+  <div id="requisitos" class="grade"></div>
+</section>
+
+<section>
+  <h2>Relatórios da operação</h2>
+  <div id="relatorios" class="grade"></div>
+</section>
+
+<section>
+  <h2>Mapa de arquitetura</h2>
+  <p class="nota">Estratégia → processo → dados → aplicação → tecnologia.
+     Clique numa camada para ver onde ela aparece de verdade no sistema.</p>
+  <div id="arquitetura"></div>
+  <div id="arquitetura-detalhe"></div>
+</section>
+
+<section class="grade">
+  <div><h2>Auditoria recente</h2><div id="auditoria"></div></div>
+  <div><h2>Integrações externas</h2>
+    <p class="nota">Empresa e feriados conferidos na BrasilAPI, com timeout,
+       log mascarado e fallback quando a API cai.</p>
+    <div id="logs"></div></div>
+</section>
+
+<footer>Painel Alto Fluxo · Python + SQLite/SQL · HTML, CSS e JavaScript ·
+  automação sugere, a pessoa decide, tudo fica auditado.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

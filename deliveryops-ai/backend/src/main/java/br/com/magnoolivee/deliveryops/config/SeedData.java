@@ -11,7 +11,7 @@ public class SeedData implements CommandLineRunner {
   public SeedData(DemandRepository d, SprintRepository s){ demands=d; sprints=s; }
   public void run(String... args){
     if (demands.count() > 0) return;
-    Sprint sprint = sprints.save(new Sprint("Sprint 1", "Provar a vaga: API, SQL, risco e operacao",
+    Sprint sprint = sprints.save(new Sprint("Sprint 1", "Fila de validacao com prazo, risco e operacao",
       LocalDate.now(), LocalDate.now().plusDays(14), true));
     demands.save(new Demand("Incidente: fila de validacao documental lenta", "Investigar gargalo e SLA",
       DemandType.INCIDENTE, DemandStatus.FAZENDO, Priority.CRITICA, "Magno", sprint, false, null, "SEED", null));

@@ -1,0 +1,17 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<title>Motor de Regras — Demandas com Auditoria</title>
+<style>body{font-family:system-ui;background:#0f172a;color:#e2e8f0;margin:0;padding:24px}
+.card{background:#1e293b;border-radius:12px;padding:20px;max-width:760px;margin:0 auto 16px}
+input,textarea,button{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;box-sizing:border-box}
+button{background:#2563eb;border:0;cursor:pointer;font-weight:600}pre{white-space:pre-wrap}</style></head>
+<body><div class="card"><h1>Motor de Regras e Integração de Demandas</h1>
+<p>Valida CNPJ na BrasilAPI, calcula SLA pulando feriados, classifica com IA em JSON e audita tudo.</p>
+<input id="cnpj" placeholder="CNPJ (só números)"><textarea id="desc" placeholder="Descreva o problema"></textarea>
+<button onclick="enviar()">Abrir demanda</button><pre id="out"></pre></div>
+<div class="card"><h2>Demandas</h2><pre id="lista"></pre></div>
+<script>
+async function enviar(){const r=await fetch('/api/demandas',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({cnpj:cnpj.value,descricao:desc.value})});out.textContent=JSON.stringify(await r.json(),null,2);listar()}
+async function listar(){const d=await(await fetch('/api/demandas')).json();
+lista.textContent=d.map(x=>`#${x.id} ${x.razao_social} — ${x.categoria}/${x.urgencia} (${x.origem_classificacao}) ${x.status} até ${x.data_previsao_entrega}`).join('\n')||'nenhuma'}
+listar()</script></body></html>
