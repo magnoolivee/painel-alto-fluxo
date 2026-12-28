@@ -147,7 +147,7 @@ class TestSistema(Base):
         self.assertIn("fonte", dash["feriados_status"])
 
     def test_criar_e_mover_demanda(self):
-        resultado, status = app.mover_demanda(self.conn, 4, "fazendo", "Magno")
+        resultado, status = app.mover_demanda(self.conn, 4, "fazendo", "Gestor da expedição")
         self.assertEqual(status, 200)
         historico = app.linhas(
             self.conn, "SELECT * FROM historico_status WHERE demanda_id=4")

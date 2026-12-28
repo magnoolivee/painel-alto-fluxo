@@ -72,7 +72,7 @@ def _seed(conn):
          ("Coleta e entrega", "entrega", 8)])
     conn.executemany(
         "INSERT INTO usuarios (nome,papel,email,equipe_id) VALUES (?,?,?,?)",
-        [("Magno de Oliveira", "operacao", "magnoolivee@outlook.com", 2),
+        [("Gestor da expedição", "operacao", "gestor@empresa.exemplo", 2),
          ("Ana Negócio", "product_owner", "ana@empresa.exemplo", None),
          ("Bruno Scrum", "scrum_master", "bruno@empresa.exemplo", None),
          ("Carla Dev", "desenvolvedor", "carla@empresa.exemplo", None)])
@@ -83,15 +83,15 @@ def _seed(conn):
     conn.executemany(
         "INSERT INTO cerimonias (sprint_id,tipo,data,participantes,decisao,impedimento)"
         " VALUES (1,?,?,?,?,?)",
-        [("planejamento", d(0), "Ana, Bruno, Magno",
+        [("planejamento", d(0), "Ana, Bruno, gestor",
           "Meta: nenhuma hora alocada em feriado sem aprovação registrada.", ""),
-         ("refinamento", d(0), "Ana, Magno",
+         ("refinamento", d(0), "Ana, gestor",
           "Esforço em horas por demanda; prazo é data de entrega prometida.",
           "Feriado estadual ainda não cadastrado; entra manual."),
-         ("diaria", d(0), "Bruno, Magno, equipes",
+         ("diaria", d(0), "Bruno, gestor, equipes",
           "Antecipar separação dos pedidos com prazo logo após o feriado.",
           "Coleta de um fornecedor atrasou; dependência registrada."),
-         ("revisao", d(12), "Ana, Magno, Bruno",
+         ("revisao", d(12), "Ana, gestor, Bruno",
           "Revisar horas de feriado evitadas e custo estimado com a operação.", ""),
          ("retrospectiva", d(13), "Bruno, equipes",
           "Registrar o que concentrou demanda e uma melhoria por sprint.", "")])
@@ -233,7 +233,7 @@ def _seed(conn):
     for dem_id, para in [(1, "fazendo"), (3, "fazendo"), (6, "revisao")]:
         conn.execute(
             "INSERT INTO historico_status (demanda_id,status_de,status_para,alterado_por)"
-            " VALUES (?,'backlog',?,'Magno de Oliveira')", (dem_id, para))
+            " VALUES (?,'backlog',?,'Gestor da expedição')", (dem_id, para))
 
 
 # ------------------------------------------------------------- feriados

@@ -279,23 +279,6 @@ details .note{margin-top:4px}
     </div>
   </section>
 
-  <section class="tela" id="tela-mais" aria-labelledby="titulo-mais">
-    <div class="card">
-      <h2 id="titulo-mais">Quem fez</h2>
-      <ul class="list">
-        <li><a href="https://github.com/magnoolivee">Magno de Oliveira</a><br>
-          <span class="when">Estoque, expedição e planejamento</span></li>
-        <li>Trabalho com estoque e expedição. Fiz esse painel para planejar a semana sem estourar o feriado.</li>
-        <li>As demandas da página são de exemplo. Os feriados são reais, da BrasilAPI.</li>
-      </ul>
-      <details>
-        <summary>Como funciona</summary>
-        <p class="note">A demanda é classificada por operação e urgência e recebe uma pontuação com motivos.
-        O esforço é diluído pelos dias úteis até o prazo, respeitando a capacidade de cada equipe.
-        Se não couber, o estouro aparece em horas. Trabalhar em feriado só com exceção aprovada, e o custo fica visível.</p>
-      </details>
-    </div>
-  </section>
 </main>
 
 <div class="tabbar" id="nav-inferior" role="navigation" aria-label="Telas"></div>
@@ -497,7 +480,7 @@ $("config-custo").onsubmit = e => {
 
 /* Navegação por telas: uma de cada vez, sem rolagem longa. */
 const TELAS = [["inicio","Início"],["distribuir","Distribuir"],
-               ["calendario","Calendário"],["demandas","Demandas"],["mais","Mais"]];
+               ["calendario","Calendário"],["demandas","Demandas"]];
 for (const nav of [$("nav-topo"), $("nav-inferior")]) {
   nav.innerHTML = TELAS.map(([id, nome]) =>
     `<button data-ir="${id}"${id === "inicio" ? ' class="ativa" aria-current="page"' : ""}>${nome}</button>`).join("");

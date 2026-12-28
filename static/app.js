@@ -72,7 +72,7 @@ async function carregar() {
     </article>`).join("");
   document.querySelectorAll("[data-excecao]").forEach(b => b.onclick = async () => {
     const {corpo} = await post(`/api/demandas/${b.dataset.excecao}/excecao-feriado`,
-                               {aprovado_por: "Magno de Oliveira"});
+                               {aprovado_por: "Gestor da expedição"});
     document.querySelector("#aviso").textContent =
       `Exceção aprovada e registrada. Horas em feriado agora: ${corpo.horas_em_feriado}h, ` +
       `custo estimado ${brl(corpo.custo_excecao_feriado)}.`;
