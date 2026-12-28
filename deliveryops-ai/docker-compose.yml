@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_DB: deliveryops, POSTGRES_USER: deliveryops, POSTGRES_PASSWORD: deliveryops }
+    ports: ["5432:5432"]
+    volumes: ["deliveryops-db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL","pg_isready -U deliveryops"], interval: 5s, timeout: 3s, retries: 10 }
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/deliveryops
+      DATABASE_USER: deliveryops
+      DATABASE_PASSWORD: deliveryops
+    ports: ["8080:8080"]
+    depends_on: { db: { condition: service_healthy } }
+  frontend:
+    build: ./frontend
+    ports: ["5173:80"]
+    depends_on: [backend]
+volumes: { deliveryops-db: {} }

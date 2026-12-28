@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: deliveryops-ai
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/deliveryops}
+    username: ${DATABASE_USER:deliveryops}
+    password: ${DATABASE_PASSWORD:deliveryops}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+server:
+  port: ${PORT:8080}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+github:
+  api-base: ${GITHUB_API_BASE:https://api.github.com}
