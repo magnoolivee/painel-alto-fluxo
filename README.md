@@ -1,7 +1,7 @@
 # Painel Alto Fluxo
 
-Distribui pedidos e expedição nos dias úteis, para a equipe não precisar
-trabalhar em feriado.
+Trabalho com estoque e expedição. Fiz esse painel para diluir os pedidos
+nos dias úteis e a equipe não precisar trabalhar em feriado.
 
 **Demonstração:** https://magnoolivee.github.io/painel-alto-fluxo/
 
@@ -16,8 +16,8 @@ trabalhar em feriado.
 4. Se não couber, o estouro aparece em horas. Trabalhar em feriado só com
    exceção aprovada, e o custo fica visível.
 
-A economia é mostrada com a conta aberta: horas de feriado evitadas × custo
-da hora, que é configurável. Feriado estadual ou local pode ser cadastrado
+A economia aparece com a conta do lado: horas de feriado evitadas × custo
+da hora, que dá para configurar. Feriado estadual ou local pode ser cadastrado
 manualmente, porque a BrasilAPI cobre só os nacionais.
 
 ## Rodar localmente

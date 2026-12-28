@@ -178,29 +178,29 @@ details .note{margin-top:4px}
 <main>
   <div class="page-head">
     <h1>Expedição em dias úteis</h1>
-    <p>Distribui pedidos e expedição pela capacidade das equipes, sem precisar pagar a equipe para trabalhar em feriado.</p>
+    <p>Eu diluo os pedidos nos dias úteis para a equipe não precisar trabalhar em feriado.</p>
   </div>
 
   <section class="tela ativa" id="tela-inicio" aria-labelledby="titulo-inicio">
     <div class="card">
       <h2 id="titulo-inicio">Resumo</h2>
-      <p class="sub">Plano atual, com os feriados consultados ao vivo.</p>
+      <p class="sub">Como está a semana, com os feriados consultados ao vivo.</p>
       <div class="stats" id="numeros"></div>
       <p class="note" id="economia"></p>
       <p class="status carregando" id="fonte-feriados" role="status">Consultando feriados na BrasilAPI…</p>
     </div>
     <div class="card">
-      <h2>Começar</h2>
-      <p class="sub">Cadastre uma demanda e veja onde ela encaixa nos dias úteis.</p>
+      <h2>Tem demanda nova?</h2>
+      <p class="sub">Joga aqui que eu encaixo nos dias úteis, sem cair em feriado.</p>
       <button class="btn" data-ir="distribuir">Nova demanda</button>
-      <button class="btn secondary" data-ir="calendario">Ver calendário</button>
+      <button class="btn secondary" data-ir="calendario">Ver a semana</button>
     </div>
   </section>
 
   <section class="tela" id="tela-distribuir" aria-labelledby="titulo-distribuir">
     <div class="card">
       <h2 id="titulo-distribuir">Nova demanda</h2>
-      <p class="sub">O sistema classifica, pontua e distribui nos dias úteis até o prazo.</p>
+      <p class="sub">Classifica, pontua e encaixa nos dias úteis até o prazo.</p>
       <form id="nova">
         <div class="field">
           <label for="titulo">Título</label>
@@ -247,7 +247,7 @@ details .note{margin-top:4px}
   <section class="tela" id="tela-calendario" aria-labelledby="titulo-calendario">
     <div class="card">
       <h2 id="titulo-calendario">Próximos 14 dias</h2>
-      <p class="sub">Horas alocadas por dia. Feriado e fim de semana ficam em zero, salvo exceção aprovada.</p>
+      <p class="sub">Feriado e fim de semana ficam em 0h. Só muda se aprovar exceção.</p>
       <div id="calendario"></div>
       <details>
         <summary>Feriados</summary>
@@ -274,19 +274,19 @@ details .note{margin-top:4px}
   <section class="tela" id="tela-demandas" aria-labelledby="titulo-demandas">
     <div class="card">
       <h2 id="titulo-demandas">Demandas</h2>
-      <p class="sub">Ordenadas pela pontuação de prioridade, com o motivo de cada ponto.</p>
+      <p class="sub">Da maior para a menor prioridade. O motivo de cada ponto está na linha.</p>
       <div id="demandas"></div>
     </div>
   </section>
 
   <section class="tela" id="tela-mais" aria-labelledby="titulo-mais">
     <div class="card">
-      <h2 id="titulo-mais">Sobre</h2>
+      <h2 id="titulo-mais">Quem fez</h2>
       <ul class="list">
         <li><a href="https://github.com/magnoolivee">Magno de Oliveira</a><br>
           <span class="when">Estoque, expedição e planejamento</span></li>
-        <li>Sistema completo em Python e SQLite, com sprints, requisitos e relatórios em SQL</li>
-        <li>As demandas desta página são fictícias. Os feriados são reais, consultados na BrasilAPI.</li>
+        <li>Trabalho com estoque e expedição. Fiz esse painel para planejar a semana sem estourar o feriado.</li>
+        <li>As demandas da página são de exemplo. Os feriados são reais, da BrasilAPI.</li>
       </ul>
       <details>
         <summary>Como funciona</summary>
@@ -315,12 +315,12 @@ const EQUIPES = [
 let feriados = new Map();       // data ISO -> {nome, fonte}
 let custoHora = 50;
 let demandas = [
-  {titulo:"Pedidos da virada do ano separados antes do feriado", tipo:"história", operacao:"pedido", prioridade:"alta", urgencia:"Alta", esforco:24, prazo:iso(dia(6)), equipe:1, status:"fazendo", excecao:false},
-  {titulo:"Expedir carga programada das rotas do interior", tipo:"tarefa", operacao:"expedicao", prioridade:"alta", urgencia:"Alta", esforco:20, prazo:iso(dia(7)), equipe:2, status:"a fazer", excecao:false},
-  {titulo:"Coleta atrasada trava a separação do lote", tipo:"incidente", operacao:"coleta", prioridade:"crítica", urgencia:"Alta", esforco:6, prazo:iso(dia(2)), equipe:3, status:"fazendo", excecao:false},
-  {titulo:"Inventário cíclico do corredor de alto giro", tipo:"tarefa", operacao:"separacao", prioridade:"média", urgencia:"Média", esforco:16, prazo:iso(dia(10)), equipe:1, status:"backlog", excecao:false},
-  {titulo:"Entregas prometidas para a primeira semana útil", tipo:"história", operacao:"entrega", prioridade:"alta", urgencia:"Média", esforco:18, prazo:iso(dia(8)), equipe:3, status:"a fazer", excecao:false},
-  {titulo:"Conferir pedidos grandes antes de liberar separação", tipo:"tarefa", operacao:"pedido", prioridade:"média", urgencia:"Média", esforco:8, prazo:iso(dia(4)), equipe:1, status:"revisão", excecao:false},
+  {titulo:"Separar os pedidos da rota sul antes do feriado", tipo:"história", operacao:"pedido", prioridade:"alta", urgencia:"Alta", esforco:24, prazo:iso(dia(6)), equipe:1, status:"fazendo", excecao:false},
+  {titulo:"Carregar o caminhão das rotas do interior", tipo:"tarefa", operacao:"expedicao", prioridade:"alta", urgencia:"Alta", esforco:20, prazo:iso(dia(7)), equipe:2, status:"a fazer", excecao:false},
+  {titulo:"Coleta atrasada segurando a separação", tipo:"incidente", operacao:"coleta", prioridade:"crítica", urgencia:"Alta", esforco:6, prazo:iso(dia(2)), equipe:3, status:"fazendo", excecao:false},
+  {titulo:"Contar o corredor de alto giro", tipo:"tarefa", operacao:"separacao", prioridade:"média", urgencia:"Média", esforco:16, prazo:iso(dia(10)), equipe:1, status:"backlog", excecao:false},
+  {titulo:"Entregar os pedidos prometidos para segunda", tipo:"história", operacao:"entrega", prioridade:"alta", urgencia:"Média", esforco:18, prazo:iso(dia(8)), equipe:3, status:"a fazer", excecao:false},
+  {titulo:"Conferir pedido grande antes de liberar a separação", tipo:"tarefa", operacao:"pedido", prioridade:"média", urgencia:"Média", esforco:8, prazo:iso(dia(4)), equipe:1, status:"revisão", excecao:false},
 ];
 
 function ehUtil(d) { return d.getDay() > 0 && d.getDay() < 6 && !feriados.has(iso(d)); }
@@ -421,8 +421,8 @@ function render() {
   ].map(([n,t]) => `<div class="stat"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("");
 
   $("economia").textContent =
-    `Conta: ${plano.evitadas}h evitadas × ${brl(custoHora)}/h = ${brl(plano.evitadas*custoHora)}. ` +
-    `Comparação com concentrar o trabalho nos últimos dias antes do prazo.` +
+    `Se deixar para o fim, são ${plano.evitadas}h em feriado ou fim de semana. ` +
+    `Diluindo, evita: ${plano.evitadas}h × ${brl(custoHora)}/h = ${brl(plano.evitadas*custoHora)}.` +
     (plano.estouros.length
       ? " Fora do prazo: " + plano.estouros.map(e =>
           `${e.titulo} (${e.horas}h depois do prazo)`).join("; ") + "."
@@ -450,7 +450,7 @@ function render() {
       </div>
       <p class="meta">${d.esforco}h · prazo ${dataCurta(d.prazo)} · ${esc(d.motivos.join(" · "))}</p>
       <div class="tags">
-        <span class="tag">${esc(d.operacao)}</span>
+        <span class="tag">${esc({separacao:"separação",expedicao:"expedição"}[d.operacao] || d.operacao)}</span>
         <span class="tag"><span class="dot ${classePrioridade(d.prioridade)}"></span>${esc(d.prioridade)}</span>
         <span class="tag">urgência ${esc(d.urgencia.toLowerCase())}</span>
         ${d.excecao ? '<span class="tag">exceção em feriado aprovada</span>' : ""}
@@ -532,8 +532,7 @@ async function carregarFeriados() {
     localStorage.setItem("feriados-brasilapi", JSON.stringify([...feriados.entries()]));
     fonte.className = "status";
     fonte.textContent =
-      `Feriados da BrasilAPI, consultados agora (HTTP 200 em ${Math.round(performance.now()-inicio)} ms, ` +
-      `${listas.flat().length} feriados de ${anos.join(" e ")}).`;
+      `Feriados: BrasilAPI, consultado agora · ${listas.flat().length} feriados de ${anos.join(" e ")} · HTTP 200 em ${Math.round(performance.now()-inicio)} ms.`;
   } catch (erro) {
     const cache = localStorage.getItem("feriados-brasilapi");
     fonte.className = "status erro";
