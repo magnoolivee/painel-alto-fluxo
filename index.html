@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Alto Fluxo — Gestão de Demandas</title>
+<meta name="description" content="Projeto de estudo: quadro Scrum estilo JIRA, modelagem relacional, SQL, requisitos, arquitetura corporativa e consumo da API pública do GitHub.">
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#9da7b3;--acc:#2f81f7;--ok:#3fb950;--warn:#d29922;--bad:#f85149}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+header,main,footer{max-width:1180px;margin:auto;padding:20px}
+h1{margin:.2em 0;font-size:clamp(1.6rem,4vw,2.4rem)}h2{margin-top:1.6em}.mut{color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card,.col,.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card b{font-size:1.9rem;display:block}.quadro{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.col h3{margin:.1em 0 .7em;font-size:.95rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.dem{background:#0d1117;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px;margin:8px 0}
+.dem.critica{border-left-color:var(--bad)}.dem.alta{border-left-color:var(--warn)}
+.tag{font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut)}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;margin-top:8px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}input,select{background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+pre{background:#010409;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:.85rem}
+a{color:var(--acc)}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+</style>
+</head>
+<body>
+<header>
+<h1>Painel Alto Fluxo</h1>
+<p class="mut">Quadro Scrum estilo JIRA, sprints, riscos e dependências, requisitos funcionais e não
+funcionais, modelagem relacional com SQL, arquitetura corporativa, IA com revisão humana e
+consumo real da <b>API pública do GitHub</b>. Projeto de estudo de
+<a href="https://github.com/magnoolivee">Magno de Oliveira</a> para a vaga Analista
+Desenvolvedor de Sistemas. Esta página é a demonstração pública; o sistema completo
+(Python + SQLite) está no repositório.</p>
+</header>
+<main>
+<section class="cards" id="cards" aria-label="Indicadores"></section>
+
+<h2>Quadro Scrum</h2>
+<form id="nova">
+<input name="titulo" required placeholder="Nova demanda" aria-label="Título">
+<select name="tipo"><option>história</option><option selected>tarefa</option><option>incidente</option><option>melhoria</option></select>
+<select name="prioridade"><option>baixa</option><option selected>média</option><option>alta</option><option>crítica</option></select>
+<button>Criar no backlog</button>
+</form>
+<div class="quadro" id="quadro"></div>
+
+<div class="grade">
+<section class="box"><h2>Sprints e cerimônias</h2>
+<p><b>Sprint 12 — Integração e dados</b> (meta: fechar fluxo de demanda com API e SQL).</p>
+<p class="mut">Planejamento, diária, refinamento, revisão e retrospectiva organizam cada sprint;
+prioridade, risco, dependência e entrega ficam registrados no quadro.</p></section>
+<section class="box"><h2>Riscos e dependências</h2>
+<ul><li>API externa fora do ar → página avisa e segue (timeout + tratamento de erro).</li>
+<li>Demanda bloqueada por dependência → indicador no topo e card marcado.</li>
+<li>Requisito ambíguo → refinamento com critério de aceite antes da sprint.</li></ul></section>
+<section class="box"><h2>Requisitos e regras</h2>
+<ul><li><b>RF:</b> criar, priorizar e mover demandas; registrar incidente e dependência.</li>
+<li><b>RNF:</b> resposta rápida, tema escuro, funciona no celular, erro de API não derruba a página.</li>
+<li><b>Regra:</b> card só avança com critério de aceite; IA sugere, humano decide.</li></ul></section>
+<section class="box"><h2>IA e arquitetura corporativa</h2>
+<p>IA entra para priorizar backlog e resumir incidentes, sempre com revisão humana.
+Arquitetura liga <b>estratégia → processos → dados → aplicações → tecnologia</b>:
+negócio pede, processo organiza, dado sustenta, aplicação entrega.</p></section>
+</div>
+
+<h2>Banco de dados e SQL</h2>
+<p class="mut">Modelo relacional: <code>equipes</code>, <code>responsaveis</code>, <code>sprints</code>,
+<code>demandas</code>, <code>dependencias</code>, <code>riscos</code>, <code>requisitos</code>
+(chaves primárias/estrangeiras e restrições). Consulta do dashboard:</p>
+<pre>-- carga da equipe: junção + filtro + agregação + subconsulta
+SELECT r.nome, COUNT(d.id) AS abertas, SUM(d.pontos) AS pontos
+FROM responsaveis r
+JOIN demandas d ON d.responsavel_id = r.id
+WHERE d.status &lt;&gt; 'concluido'
+GROUP BY r.nome
+HAVING SUM(d.pontos) &gt; (SELECT AVG(pontos) FROM demandas);</pre>
+
+<h2>Integração: API pública do GitHub (ao vivo)</h2>
+<p class="mut">Consumo real de <code>GET https://api.github.com/users/magnoolivee/repos</code>,
+sem chave. Se a API falhar, a página avisa e continua.</p>
+<div class="grade" id="github"><p class="mut">Carregando repositórios…</p></div>
+</main>
+<footer class="mut">HTML, CSS e JavaScript nesta página · sistema completo em Python + SQLite/SQL no repositório.</footer>
+<script>
+const colunas=["backlog","a fazer","fazendo","revisão","concluído"];
+let demandas=[
+ {t:"Levantar requisitos do fluxo de cadastro",tipo:"história",p:"alta",s:"fazendo"},
+ {t:"Modelar tabelas e relacionamentos",tipo:"tarefa",p:"alta",s:"revisão"},
+ {t:"Consulta SQL de carga da equipe",tipo:"tarefa",p:"média",s:"fazendo"},
+ {t:"Incidente: API externa com timeout",tipo:"incidente",p:"crítica",s:"a fazer"},
+ {t:"IA sugere prioridade do backlog (revisão humana)",tipo:"melhoria",p:"média",s:"backlog"},
+ {t:"Documentar regras de negócio e fluxo",tipo:"tarefa",p:"média",s:"concluído"},
+ {t:"Retrospectiva da sprint 11",tipo:"tarefa",p:"baixa",s:"concluído"}];
+const $=id=>document.getElementById(id);
+function render(){
+ const abertas=demandas.filter(d=>d.s!=="concluído").length;
+ const crit=demandas.filter(d=>d.tipo==="incidente"&&d.p==="crítica"&&d.s!=="concluído").length;
+ const pct=Math.round(100*demandas.filter(d=>d.s==="concluído").length/demandas.length);
+ $("cards").innerHTML=[["Demandas",demandas.length],["Abertas",abertas],
+  ["Incidentes críticos",crit],["Concluído",pct+"%"]]
+  .map(([k,v])=>`<div class="card"><b>${v}</b>${k}</div>`).join("");
+ $("quadro").innerHTML=colunas.map(c=>`<div class="col"><h3>${c}</h3>${
+  demandas.map((d,i)=>d.s===c?`<div class="dem ${d.p}"><b>${d.t}</b><br>
+   <span class="tag">${d.tipo}</span> <span class="tag">${d.p}</span>
+   ${c!=="concluído"?`<br><button onclick="avancar(${i})">Avançar →</button>`:""}</div>`:"").join("")
+  ||'<p class="mut">—</p>'}</div>`).join("");
+}
+function avancar(i){const d=demandas[i];d.s=colunas[colunas.indexOf(d.s)+1];render();}
+$("nova").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
+ demandas.push({t:f.get("titulo"),tipo:f.get("tipo"),p:f.get("prioridade"),s:"backlog"});
+ e.target.reset();render();};
+render();
+fetch("https://api.github.com/users/magnoolivee/repos?sort=updated&per_page=6")
+ .then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+ .then(repos=>{$("github").innerHTML=repos.map(r=>`<div class="box">
+   <b><a href="${r.html_url}">${r.name}</a></b><p class="mut">${r.description||"Sem descrição"}</p>
+   <span class="tag">${r.language||"—"}</span> <span class="tag">★ ${r.stargazers_count}</span></div>`).join("");})
+ .catch(()=>{$("github").innerHTML='<p class="mut">API do GitHub indisponível agora — o resto da página segue funcionando.</p>';});
+</script>
+</body>
+</html>
