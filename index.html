@@ -184,7 +184,7 @@ details .note{margin-top:4px}
   <section class="tela ativa" id="tela-inicio" aria-labelledby="titulo-inicio">
     <div class="card">
       <h2 id="titulo-inicio">Resumo</h2>
-      <p class="sub">Como está a semana, com os feriados consultados ao vivo.</p>
+      <p class="sub">Como está a semana, com os feriados consultados por requisição à BrasilAPI.</p>
       <div class="stats" id="numeros"></div>
       <p class="note" id="economia"></p>
       <p class="status carregando" id="fonte-feriados" role="status">Consultando feriados na BrasilAPI…</p>
@@ -500,7 +500,7 @@ function ir(tela) {
 }
 document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => ir(b.dataset.ir));
 
-/* Feriados reais, ao vivo: BrasilAPI, ano atual e seguinte.
+/* Feriados reais, por requisição à BrasilAPI, ano atual e seguinte.
    Cache local só se a API cair, e a tela avisa. */
 async function carregarFeriados() {
   const anos = [hoje.getFullYear(), hoje.getFullYear() + 1];

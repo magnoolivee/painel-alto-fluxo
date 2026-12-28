@@ -16,7 +16,7 @@ de esconder o problema empurrando trabalho para o feriado.
 
 ## Requisitos funcionais
 - **RF01** Consultar feriados nacionais na BrasilAPI
-  (`/api/feriados/v1/{ano}`), ao vivo, mostrando fonte, ano consultado e
+  (`/api/feriados/v1/{ano}`), por requisição, mostrando fonte, ano consultado e
   status da última sincronização. Cache local só se a API cair, com aviso
   na tela de que está usando cache.
 - **RF02** Cadastrar feriado estadual/local manualmente, porque a API

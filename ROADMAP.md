@@ -1,7 +1,7 @@
 # Roadmap — Painel Alto Fluxo
 
 ## Onde está
-Expedição distribuída em dias úteis: feriados nacionais ao vivo da
+Expedição distribuída em dias úteis: feriados nacionais por requisição à
 BrasilAPI com cache honesto e cadastro manual de feriado local, motor que
 dilui demandas pela capacidade das equipes sem alocar em feriado por
 padrão, estouro visível em horas, exceção aprovada com custo estimado,

@@ -225,7 +225,7 @@ def _seed(conn):
           "Sugere urgência, tipo e próxima ação; pessoa revisa.",
           "Função classificar() + score com motivos"),
          ("tecnologia", "BrasilAPI de feriados com cache local",
-          "Feriado nacional ao vivo; estadual/local manual; fallback no cache.",
+          "Feriado nacional por requisição à BrasilAPI; estadual/local manual; fallback no cache.",
           "Tabela feriados + logs_integracao"),
          ("tecnologia", "Python padrão e SQLite",
           "Roda sem instalar nada; mesmo desenho troca o banco em produção.",

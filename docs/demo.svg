@@ -3,7 +3,7 @@
 <rect x="64" y="48" width="1072" height="579" rx="8" fill="#242526" stroke="#3e4042"/>
 <g font-family="Segoe UI, system-ui, Arial, sans-serif">
   <text x="104" y="116" fill="#e4e6eb" font-size="32" font-weight="700">Expedição em dias úteis</text>
-  <text x="104" y="150" fill="#b0b3b8" font-size="19">Feriados consultados ao vivo na BrasilAPI</text>
+  <text x="104" y="150" fill="#b0b3b8" font-size="19">Feriados consultados por requisição à BrasilAPI</text>
 
   <g>
     <rect x="104" y="182" width="312" height="108" rx="8" fill="#18191a" stroke="#3e4042"/>

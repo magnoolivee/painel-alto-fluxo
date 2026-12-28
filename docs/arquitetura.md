@@ -3,7 +3,7 @@
 ## Visão em camadas
 ```text
 [Navegador: HTML/CSS/JavaScript]
-      |  HTTP + JSON (API REST própria)      |  feriados ao vivo (página pública)
+      |  HTTP + JSON (API REST própria)      |  feriados por requisição (página pública)
 [Backend Python: app.py]                     v
       |                    [BrasilAPI pública: /api/feriados/v1/{ano}]
 [SQLite relacional]          cache local + log, fallback avisado na tela
@@ -50,13 +50,13 @@ O mesmo mapa aparece clicável na tela, vindo da tabela
 - **Aplicação:** painel web, API REST própria, motor de distribuição e
   classificação com contrato JSON. Aparece em `static/`, nas rotas
   `/api/*` e nas funções `distribuir()` e `classificar()` de `app.py`.
-- **Tecnologia:** BrasilAPI de feriados ao vivo com cache local, Python só
+- **Tecnologia:** BrasilAPI de feriados por requisição, com cache local, Python só
   com biblioteca padrão e SQLite. Em produção, o mesmo desenho troca o
   banco por PostgreSQL/MySQL e ganha autenticação e deploy.
 
 ## Decisões e por quê
 - **API real, cache honesto:** feriado não é lista fixa disfarçada. A
-  chamada é ao vivo, a tela mostra fonte, ano e última sincronização, e o
+  chamada é uma requisição de verdade, a tela mostra fonte, ano e última sincronização, e o
   cache só entra quando a API cai — avisado.
 - **Diluir, não concentrar:** espalhar o esforço pelos dias úteis evita o
   pico da véspera e a hora de feriado. A comparação de economia declara o

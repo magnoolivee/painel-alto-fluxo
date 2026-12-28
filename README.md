@@ -2,7 +2,7 @@
 
 Projeto acadêmico para praticar desenvolvimento web com um problema de
 planejamento: como distribuir demandas pelos dias úteis sem cair em
-feriado, com os feriados nacionais consultados ao vivo na BrasilAPI.
+feriado, com os feriados nacionais consultados por requisição à BrasilAPI.
 Dados fictícios; a economia mostrada é uma estimativa de exemplo.
 
 **Demonstração:** https://magnoolivee.github.io/painel-alto-fluxo/
@@ -11,7 +11,7 @@ Dados fictícios; a economia mostrada é uma estimativa de exemplo.
 
 ## Como funciona
 
-1. Os feriados nacionais são consultados ao vivo na BrasilAPI.
+1. Os feriados nacionais são consultados por requisição à BrasilAPI.
 2. Cada demanda recebe classificação e pontuação de prioridade, com os motivos.
 3. O esforço é diluído pelos dias úteis até o prazo, respeitando a
    capacidade de cada equipe.

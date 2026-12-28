@@ -11,7 +11,7 @@ diga "estou estudando e já apliquei neste projeto".
 2. **O motor de distribuição:** janela de dias úteis até o prazo, meta de
    horas por dia, capacidade por equipe, prioridade alocando primeiro,
    estouro em horas e exceção de feriado só aprovada com custo.
-3. **API pública de verdade:** chamada ao vivo à BrasilAPI de feriados,
+3. **API pública de verdade:** requisição à BrasilAPI de feriados,
    fonte/ano/última sincronização na tela, cache só se a API cair, log com
    status HTTP, e feriado local manual porque a API é nacional.
 4. **SQL:** JOIN, GROUP BY, HAVING, subconsulta, CASE WHEN e janela nas
@@ -36,7 +36,7 @@ nos últimos dias, com a conta aberta."
 
 ## Perguntas prováveis, resposta curta e verdadeira
 - **A API é real mesmo?** "É. A página e o backend chamam a BrasilAPI de
-  feriados ao vivo, mostram fonte, ano e última sincronização, e o log
+  feriados por requisição, mostram fonte, ano e última sincronização, e o log
   guarda o status HTTP de cada chamada. Cache só se a API cair, avisado."
 - **E feriado da cidade/estado?** "A API é nacional, então feriado local
   entra manual, com a fonte registrada. Deixo isso honesto na tela."
