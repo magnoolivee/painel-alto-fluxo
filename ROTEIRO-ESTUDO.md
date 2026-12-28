@@ -26,8 +26,8 @@ diga "estou estudando e já apliquei neste projeto".
    score com motivos, pessoa aprovando exceção.
 
 ## Como explicar em 1 minuto
-"Trabalho com estoque e expedição e sei o custo de concentrar demanda na
-véspera do feriado. Montei um sistema que consulta os feriados nacionais
+"É um projeto acadêmico sobre o custo de concentrar demanda na
+véspera do feriado, com dados fictícios. Sistema que consulta os feriados nacionais
 numa API pública, cadastra o feriado local manual e dilui pedidos e
 expedição nos dias úteis pela capacidade das equipes. Se não couber, ele
 mostra o estouro em horas; trabalhar em feriado só como exceção aprovada,

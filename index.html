@@ -178,7 +178,7 @@ details .note{margin-top:4px}
 <main>
   <div class="page-head">
     <h1>Expedição em dias úteis</h1>
-    <p>Eu diluo os pedidos nos dias úteis para a equipe não precisar trabalhar em feriado.</p>
+    <p>Projeto acadêmico: diluir demandas pelos dias úteis sem cair em feriado. Dados fictícios.</p>
   </div>
 
   <section class="tela ativa" id="tela-inicio" aria-labelledby="titulo-inicio">
@@ -191,7 +191,7 @@ details .note{margin-top:4px}
     </div>
     <div class="card">
       <h2>Tem demanda nova?</h2>
-      <p class="sub">Joga aqui que eu encaixo nos dias úteis, sem cair em feriado.</p>
+      <p class="sub">A demanda é encaixada nos dias úteis, sem cair em feriado.</p>
       <button class="btn" data-ir="distribuir">Nova demanda</button>
       <button class="btn secondary" data-ir="calendario">Ver a semana</button>
     </div>
@@ -405,7 +405,7 @@ function render() {
 
   $("economia").textContent =
     `Se deixar para o fim, são ${plano.evitadas}h em feriado ou fim de semana. ` +
-    `Diluindo, evita: ${plano.evitadas}h × ${brl(custoHora)}/h = ${brl(plano.evitadas*custoHora)}.` +
+    `Diluindo, a estimativa do exemplo é: ${plano.evitadas}h × ${brl(custoHora)}/h = ${brl(plano.evitadas*custoHora)}.` +
     (plano.estouros.length
       ? " Fora do prazo: " + plano.estouros.map(e =>
           `${e.titulo} (${e.horas}h depois do prazo)`).join("; ") + "."

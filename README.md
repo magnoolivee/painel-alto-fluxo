@@ -1,7 +1,9 @@
 # Painel Alto Fluxo
 
-Trabalho com estoque e expedição. Fiz esse painel para diluir os pedidos
-nos dias úteis e a equipe não precisar trabalhar em feriado.
+Projeto acadêmico para praticar desenvolvimento web com um problema de
+planejamento: como distribuir demandas pelos dias úteis sem cair em
+feriado, com os feriados nacionais consultados ao vivo na BrasilAPI.
+Dados fictícios; a economia mostrada é uma estimativa de exemplo.
 
 **Demonstração:** https://magnoolivee.github.io/painel-alto-fluxo/
 
