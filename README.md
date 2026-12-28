@@ -3,6 +3,9 @@
 ## Link da pagina de demonstração
 ▶ https://magnoolivee.github.io/painel-alto-fluxo/
 
+## O projeto funcionando
+<img src="docs/demo.svg" alt="Demonstração do Painel Alto Fluxo" width="600">
+
 
 Sistema web de gestão de demandas no estilo JIRA/Scrum, feito como projeto
 de estudo para a vaga **Analista Desenvolvedor de Sistemas (Stefanini
@@ -59,7 +62,7 @@ ROTEIRO-ESTUDO.md       o que aprender e como explicar na entrevista
 ## Evolução: DeliveryOps AI
 Em `deliveryops-ai/` está a evolução nas tecnologias da empresa e além da
 vaga: **Java 17 + Spring Boot, PostgreSQL, React + TypeScript e GitHub API**,
-com score de risco explicável, dashboard SQL, auditoria, Docker Compose e CI.
+com score de risco explicável, dashboard SQL, auditoria e Docker Compose.
 Detalhes e como rodar: `deliveryops-ai/README.md`.
 
 ## Tecnologias

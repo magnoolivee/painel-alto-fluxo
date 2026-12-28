@@ -17,7 +17,7 @@ e mostrando o motivo. **A IA sugere, o humano decide, tudo fica auditado.**
 | Front-end | React 18 + TypeScript + Vite, tema escuro |
 | Integração | GitHub API pública (`api.github.com`) com cache ETag, timeout e fallback |
 | IA explicável | Score de risco por regras transparentes + motivos legíveis |
-| Qualidade/operação | JUnit/MockMvc, GitHub Actions, Docker Compose, health check |
+| Qualidade/operação | JUnit/MockMvc, Docker Compose, health check |
 
 ## Como rodar
 ```bash
