@@ -2,8 +2,9 @@
 
 Projeto acadêmico para praticar desenvolvimento web com um problema de
 planejamento: como distribuir demandas pelos dias úteis sem cair em
-feriado, com os feriados nacionais consultados por requisição à BrasilAPI.
-Dados fictícios; a economia mostrada é uma estimativa de exemplo.
+feriado, com os feriados nacionais consultados por requisição da BrasilAPI. O 
+consumo da api é real, mas parte
+ da economia mostrada é uma estimativa com dados fictícios.
 
 **Demonstração:** https://magnoolivee.github.io/painel-alto-fluxo/
 
