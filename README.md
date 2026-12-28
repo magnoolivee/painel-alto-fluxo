@@ -1,35 +1,38 @@
 # Painel Alto Fluxo
 
-Distribuidora que concentra expedição em cima do prazo paga equipe em
-feriado. Este sistema dilui as demandas nos dias úteis para evitar isso.
+Distribui pedidos e expedição nos dias úteis, para a equipe não precisar
+trabalhar em feriado.
 
-## Demonstração
-▶ https://magnoolivee.github.io/painel-alto-fluxo/
+**Demonstração:** https://magnoolivee.github.io/painel-alto-fluxo/
 
 <img src="docs/demo.svg" alt="Demonstração do Painel Alto Fluxo" width="600">
 
 ## Como funciona
-- Feriados nacionais ao vivo da BrasilAPI, com fonte e última sincronização
-- Feriado local manual, porque a API é nacional
-- Motor dilui cada demanda nos dias úteis, pela capacidade das equipes
-- Se não couber, mostra o estouro em horas — não esconde em feriado
-- Trabalhar em feriado só como exceção aprovada, com custo visível
 
-## O que ele mostra
-- Economia estimada com a conta aberta (horas evitadas × custo configurável)
-- Classificação automática com score de prioridade e motivos
-- Quadro de trabalho, sprints em dias úteis e cerimônias registradas
-- Requisitos versionados com rastreabilidade e relatórios em SQL
-- Mapa de arquitetura ligado às telas e tabelas
+1. Os feriados nacionais são consultados ao vivo na BrasilAPI.
+2. Cada demanda recebe classificação e pontuação de prioridade, com os motivos.
+3. O esforço é diluído pelos dias úteis até o prazo, respeitando a
+   capacidade de cada equipe.
+4. Se não couber, o estouro aparece em horas. Trabalhar em feriado só com
+   exceção aprovada, e o custo fica visível.
 
-## Como rodar
+A economia é mostrada com a conta aberta: horas de feriado evitadas × custo
+da hora, que é configurável. Feriado estadual ou local pode ser cadastrado
+manualmente, porque a BrasilAPI cobre só os nacionais.
+
+## Rodar localmente
+
 ```bash
-python3 app.py   # http://localhost:8000, sem instalar nada
+python3 app.py                  # http://localhost:8000
 python3 -m unittest discover tests
 ```
 
-## Tecnologias
-Python 3 · SQLite/SQL · HTML/CSS/JavaScript · BrasilAPI · Gemini opcional
+Sem instalar nada: Python 3 e SQLite. A classificação usa Gemini quando há
+chave configurada e regras locais quando não há, sempre registrando a origem.
 
-Detalhe técnico: [docs/requisitos.md](docs/requisitos.md) ·
-[docs/arquitetura.md](docs/arquitetura.md) · [ROADMAP.md](ROADMAP.md)
+## Tecnologias
+
+Python 3 · SQLite/SQL · HTML, CSS e JavaScript · BrasilAPI
+
+Detalhes: [requisitos](docs/requisitos.md) ·
+[arquitetura](docs/arquitetura.md) · [roadmap](ROADMAP.md)
