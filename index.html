@@ -8,42 +8,69 @@
 <style>
 :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#9da7b3;--acc:#2f81f7;--ok:#3fb950;--bad:#f85149}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
-header{background:#11161d;border-bottom:1px solid var(--line);padding:22px 16px}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:76px}
+header{background:#11161d;border-bottom:1px solid var(--line);padding:18px 16px}
 header div,main{max-width:900px;margin:auto}
-h1{margin:0 0 4px;font-size:1.7rem}h2{margin:0 0 12px;font-size:1.2rem}
+h1{margin:0 0 2px;font-size:1.5rem}h2{margin:0 0 12px;font-size:1.2rem}
 header p{margin:0;color:var(--mut)}
-main{padding:20px 16px 40px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
-input,select,button{width:100%;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:#0d1117;color:var(--txt);font:inherit}
-button{background:var(--acc);color:#fff;border:0;cursor:pointer;font-weight:600}
-button.sec{background:#22345c;width:auto;padding:6px 12px;font-size:.9rem}
+main{padding:18px 16px}
+.tela{display:none}.tela.ativa{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#11161d;border-top:1px solid var(--line);
+  display:flex;justify-content:center;z-index:10}
+nav button{flex:1;max-width:180px;background:none;border:0;color:var(--mut);font:inherit;
+  padding:14px 4px;cursor:pointer}
+nav button.ativa{color:#fff;box-shadow:inset 0 3px 0 var(--acc);font-weight:700}
+input,select{width:100%;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:8px;
+  background:#0d1117;color:var(--txt);font:inherit}
+button.acao{width:100%;padding:12px;margin-top:8px;background:var(--acc);color:#fff;border:0;
+  border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+button.sec{background:#22345c;color:#fff;border:0;border-radius:8px;padding:6px 12px;
+  font:inherit;font-size:.9rem;cursor:pointer}
 .linha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{color:var(--mut);font-size:.9rem}
-.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
 .numero{background:#0d1117;border:1px solid var(--line);border-radius:10px;padding:12px}
 .numero b{font-size:1.6rem;display:block}.numero span{color:var(--mut);font-size:.85rem}
-.dia{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.dia .data{min-width:118px}.dia .barra{flex:1;height:10px;background:#0d1117;border-radius:99px;overflow:hidden}
+.dia{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.dia .data{min-width:104px}.dia .barra{flex:1;height:10px;background:#0d1117;border-radius:99px;overflow:hidden}
 .dia .barra i{display:block;height:100%;background:var(--ok)}
 .dia.feriado .data{color:var(--bad)}
 .dem{border-left:4px solid var(--acc);background:#0d1117;border-radius:8px;padding:10px 12px;margin:10px 0}
-.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut);margin-right:4px}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:99px;
+  padding:1px 8px;color:var(--mut);margin-right:4px}
 .mut{color:var(--mut)}small{color:var(--mut)}a{color:var(--acc)}
 details{margin-top:14px}summary{cursor:pointer;color:var(--mut)}
-@media(max-width:640px){.linha{grid-template-columns:1fr}.dia .data{min-width:96px}}
+ul{padding-left:20px}
+@media(min-width:720px){body{padding-bottom:0;padding-top:56px}
+  nav{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}
+  nav button.ativa{box-shadow:inset 0 -3px 0 var(--acc)}}
+@media(max-width:640px){.linha{grid-template-columns:1fr}.dia .data{min-width:88px}
+  nav button{font-size:.85rem;padding:16px 2px}}
 </style>
 </head>
 <body>
 <header><div>
 <h1>Painel Alto Fluxo</h1>
-<p><b>Expedição distribuída em dias úteis — sem pagar feriado à toa.</b><br>
-Feriados reais da BrasilAPI · dados fictícios · projeto de
-<a href="https://github.com/magnoolivee">Magno de Oliveira</a></p>
+<p><b>Expedição distribuída em dias úteis — sem pagar feriado à toa.</b></p>
 </div></header>
 <main>
 
-<section class="card">
+<section class="tela ativa" id="tela-inicio">
+<div class="card">
+<h2>Início</h2>
+<p class="mut">Distribuidora que concentra expedição em cima do prazo paga
+equipe em feriado. Aqui a demanda é diluída nos dias úteis, pela capacidade
+das equipes, usando os feriados reais da BrasilAPI.</p>
+<div class="numeros" id="numeros"></div>
+<p class="mut" id="economia"></p>
+<p class="mut" id="fonte-feriados" role="status">Consultando feriados na BrasilAPI…</p>
+<button class="acao" data-ir="distribuir">Distribuir uma demanda</button>
+</div>
+</section>
+
+<section class="tela" id="tela-distribuir">
+<div class="card">
 <h2>Nova demanda</h2>
 <form id="nova">
 <input name="titulo" required placeholder="Título: ex. expedir pedidos urgentes da rota sul" aria-label="Título">
@@ -55,7 +82,7 @@ Feriados reais da BrasilAPI · dados fictícios · projeto de
 <label>Esforço (horas)<input name="esforco" type="number" min="1" step="0.5" value="8"></label>
 <label>Prazo<input name="prazo" type="date" required></label>
 </div>
-<button>Classificar e distribuir</button>
+<button class="acao">Classificar e distribuir</button>
 </form>
 <p class="mut" id="aviso" role="status"></p>
 <form id="config-custo">
@@ -63,16 +90,13 @@ Feriados reais da BrasilAPI · dados fictícios · projeto de
 <input name="custo" type="number" min="0" step="0.5" value="50"></label>
 <button class="sec">Recalcular economia</button>
 </form>
+</div>
 </section>
 
-<section class="card">
-<h2>Distribuição nos dias úteis</h2>
-<p class="mut" id="fonte-feriados" role="status">Consultando feriados na BrasilAPI…</p>
-<div class="numeros" id="numeros"></div>
+<section class="tela" id="tela-calendario">
+<div class="card">
+<h2>Calendário — próximos 14 dias</h2>
 <div id="calendario"></div>
-<p class="mut" id="economia"></p>
-<div id="demandas"></div>
-
 <details>
 <summary>Feriados e feriado local manual</summary>
 <p class="mut">A BrasilAPI é nacional: feriado estadual/local entra manual aqui.</p>
@@ -85,20 +109,45 @@ Feriados reais da BrasilAPI · dados fictícios · projeto de
 </form>
 <div id="feriados"></div>
 </details>
+</div>
+</section>
 
+<section class="tela" id="tela-demandas">
+<div class="card">
+<h2>Demandas</h2>
+<div id="demandas"></div>
+</div>
+</section>
+
+<section class="tela" id="tela-mais">
+<div class="card">
+<h2>Mais</h2>
+<ul>
+<li><a href="https://github.com/magnoolivee">Magno de Oliveira</a> — estoque, expedição e planejamento</li>
+<li>Sistema completo em Python + SQLite/SQL, com sprints, requisitos e relatórios</li>
+<li>Dados desta página são fictícios; feriados são reais, da BrasilAPI</li>
+</ul>
 <details>
 <summary>Como funciona</summary>
 <p class="mut">A demanda entra, é classificada (operação e urgência) e recebe
 score de prioridade com motivos. O motor dilui o esforço pelos dias úteis até
 o prazo, pela capacidade das equipes — feriado e fim de semana não recebem
 alocação. Se não couber, o estouro aparece em horas; trabalhar em feriado só
-como exceção aprovada, com custo visível. O sistema completo (Python +
-SQLite/SQL, sprints, requisitos e relatórios) está no repositório.</p>
+como exceção aprovada, com custo visível.</p>
 </details>
+</div>
 </section>
 
 </main>
+<nav aria-label="Telas">
+<button data-ir="inicio" class="ativa">Início</button>
+<button data-ir="distribuir">Distribuir</button>
+<button data-ir="calendario">Calendário</button>
+<button data-ir="demandas">Demandas</button>
+<button data-ir="mais">Mais</button>
+</nav>
 <script>
+
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -266,7 +315,7 @@ $("nova").onsubmit = e => {
     esforco:Number(d.esforco), prazo:d.prazo, equipe:2, status:"backlog",
     excecao:false, ...classe});
   $("aviso").textContent = `Classificada como ${classe.operacao}/${classe.urgencia} e distribuída nos dias úteis.`;
-  e.target.reset(); render();
+  e.target.reset(); render(); ir("calendario");
 };
 $("novo-feriado").onsubmit = e => {
   e.preventDefault();
@@ -281,6 +330,90 @@ $("config-custo").onsubmit = e => {
   render();
 };
 
+
+function render() {
+  const plano = distribuir();
+  const capacidadeDia = EQUIPES.reduce((s,e) => s + e.capacidade, 0);
+  $("numeros").innerHTML = [
+    [plano.evitadas + "h", "horas de feriado evitadas"],
+    [brl(plano.evitadas * custoHora), "economia estimada"],
+    [plano.horasFeriado + "h", "em feriado (só exceção)"],
+    [plano.estouros.length, "estourando o prazo"],
+  ].map(([n,t]) => `<div class="numero"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("");
+
+  $("calendario").innerHTML = Array.from({length:14}, (_,i) => dia(i)).map(d => {
+    const data = iso(d), feriado = feriados.get(data);
+    const horas = Math.round(plano.alocacoes.filter(a => a.data === data)
+      .reduce((s,a) => s + a.horas, 0) * 10) / 10;
+    const fds = d.getDay() === 0 || d.getDay() === 6;
+    const rotulo = feriado ? feriado.nome : fds ? "fim de semana" : "dia útil";
+    return `<div class="dia${feriado ? " feriado" : ""}">
+      <span class="data">${data.slice(8)}/${data.slice(5,7)} ${["dom","seg","ter","qua","qui","sex","sáb"][d.getDay()]}</span>
+      <div class="barra"><i style="width:${feriado||fds ? 0 : Math.min(100, 100*horas/capacidadeDia)}%"></i></div>
+      <span>${horas}h</span><small>${esc(rotulo)}</small></div>`;
+  }).join("");
+
+  $("economia").textContent =
+    `Conta: ${plano.evitadas}h evitadas x ${brl(custoHora)}/h = ${brl(plano.evitadas*custoHora)} ` +
+    `(estimativa; compara com executar concentrado nos últimos dias antes do prazo).` +
+    (plano.estouros.length ? " Estouro: " + plano.estouros.map(e =>
+      `${e.titulo} (${e.horas}h após o prazo — antecipar, reforçar ou renegociar)`).join("; ")
+      : " Sem estouro de prazo.");
+
+  $("demandas").innerHTML = plano.ordenadas.map(d => `
+    <div class="dem">
+      <span class="tag">${esc(d.operacao)}</span><span class="tag">${esc(d.prioridade)}</span>
+      <span class="tag">score ${d.score}</span>
+      ${d.excecao ? '<span class="tag">exceção aprovada</span>' : ""}
+      <br><b>${esc(d.titulo)}</b>
+      <br><small>${d.esforco}h · prazo ${esc(d.prazo)} · ${esc(d.motivos.join("; "))}</small>
+      ${d.excecao ? "" : `<br><button class="sec" data-excecao="${esc(d.titulo)}">Aprovar exceção em feriado</button>`}
+    </div>`).join("");
+  document.querySelectorAll("[data-excecao]").forEach(b => b.onclick = () => {
+    const d = demandas.find(x => x.titulo === b.dataset.excecao);
+    if (d) d.excecao = true;
+    $("aviso").textContent = `Exceção aprovada para “${b.dataset.excecao}”: horas e custo no topo.`;
+    render();
+  });
+
+  $("feriados").innerHTML = [...feriados.entries()]
+    .filter(([data]) => data >= iso(hoje)).slice(0, 12)
+    .map(([data, f]) => `<div class="dia"><span class="data">${data}</span><span>${esc(f.nome)}</span><small>${esc(f.fonte)}</small></div>`).join("")
+    || '<p class="mut">Nenhum feriado conhecido ainda.</p>';
+}
+
+$("nova").onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const classe = classificar(d.titulo);
+  demandas.push({titulo:d.titulo, tipo:d.tipo, prioridade:d.prioridade,
+    esforco:Number(d.esforco), prazo:d.prazo, equipe:2, status:"backlog",
+    excecao:false, ...classe});
+  $("aviso").textContent = `Classificada como ${classe.operacao}/${classe.urgencia} e distribuída nos dias úteis.`;
+  e.target.reset(); render(); ir("calendario");
+};
+$("novo-feriado").onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  feriados.set(d.data, {nome:d.nome, fonte:"manual (feriado local)"});
+  feriados = new Map([...feriados.entries()].sort());
+  e.target.reset(); render();
+};
+$("config-custo").onsubmit = e => {
+  e.preventDefault();
+  custoHora = Number(new FormData(e.target).get("custo")) || 0;
+  render();
+};
+
+
+function ir(tela) {
+  document.querySelectorAll(".tela").forEach(t =>
+    t.classList.toggle("ativa", t.id === "tela-" + tela));
+  document.querySelectorAll("nav button").forEach(b =>
+    b.classList.toggle("ativa", b.dataset.ir === tela));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => ir(b.dataset.ir));
 // Feriados reais, ao vivo: BrasilAPI anos atual e seguinte.
 // Cache local só se a API cair, e a tela avisa que está usando cache.
 async function carregarFeriados() {
