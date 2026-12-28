@@ -1,9 +1,9 @@
 # DeliveryOps AI — Inteligência de Demandas, Risco e Operação
 
-Evolução do projeto Gestão de Demandas, nas tecnologias que a Stefanini usa
-nas vagas oficiais (Java/Spring Boot, React/TypeScript, PostgreSQL, APIs
-REST) e além do que a vaga **Analista Desenvolvedor de Sistemas (12835743)**
-pede. Projeto de estudo, sem marca da empresa.
+Evolução do Painel Alto Fluxo em Java/Spring Boot, React/TypeScript,
+PostgreSQL e APIs REST: a mesma operação de demandas, com score de risco,
+auditoria e integração externa tratada como parte do sistema — não como
+enfeite.
 
 **Problema:** gestor de sustentação precisa saber o que atrasa, onde há risco
 de SLA, o que atacar primeiro e quem está sobrecarregado — com a IA sugerindo
@@ -53,14 +53,18 @@ Testes do back (H2 em memória): `cd backend && mvn test`.
 | POST | `/api/github/import?owner=&repo=` | importa issues/PRs sem duplicar |
 | GET | `/api/audit` | últimas 20 mudanças |
 
-## Vaga → onde está (e o além)
-JIRA/Scrum → quadro + sprints · requisitos/documentação → `../docs/` ·
-modelagem → entidades JPA com PK/FK/unique · SQL sólido → dashboard +
-`database/queries-postgresql.sql` · IA → score explicável com revisão humana ·
-Arquitetura Corporativa → `../docs/arquitetura.md` · APIs (diferencial) →
-REST própria documentada + consumo real da GitHub API.
-**Além da vaga:** stack da empresa, Docker/CI, Actuator, auditoria,
-idempotência e cache de integração — pensar operação, não só CRUD.
+## Decisões de projeto
+- **Risco explicável, não caixa-preta:** o score nasce de regras legíveis e
+  devolve os motivos; a fila sugere a ordem, uma pessoa decide.
+- **Integração que não duplica nem derruba:** importação idempotente,
+  cache com ETag, timeout e fallback — API externa fora do ar vira aviso,
+  não tela quebrada.
+- **Número vem do banco:** indicadores calculados em SQL sobre o modelo
+  relacional, com consultas comentadas em
+  `database/queries-postgresql.sql`.
+- **Toda mudança deixa rastro:** avançar um card grava evento de auditoria
+  com origem e destino.
 
-Fora de propósito: Kubernetes, Kafka e microsserviços vários. Monolito
-modular que o autor consegue explicar inteiro.
+Fora de propósito, por enquanto: Kubernetes, Kafka e vários
+microsserviços. Monolito modular, pequeno o bastante para ser explicado
+inteiro e operado sem cerimônia.
